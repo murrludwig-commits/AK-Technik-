@@ -22,3 +22,49 @@ export function berlinLocalToIso(local: string): string | null {
   const offset = berlinOffsetMinutes(new Date(asUtc.getTime() - 60 * 60 * 1000));
   return new Date(asUtc.getTime() - offset * 60 * 1000).toISOString();
 }
+
+const partsFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function parts(date: Date): Record<string, string> {
+  return Object.fromEntries(partsFmt.formatToParts(date).map((p) => [p.type, p.value]));
+}
+
+/** Datum in deutscher Zeit als „YYYY-MM-DD“. */
+export function berlinDay(date: Date): string {
+  const p = parts(date);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** Zeitpunkt als Wert für <input type="datetime-local"> in deutscher Zeit. */
+export function isoToBerlinLocal(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = parts(d);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** Beginn eines Kalendertags (00:00 deutsche Zeit) als Date. */
+export function berlinDayStart(day: string): Date {
+  return new Date(berlinLocalToIso(`${day}T00:00`)!);
+}
+
+/** Kalendertag verschieben (rein kalendarisch, unabhängig von Sommerzeit). */
+export function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Wochentag 0 = Montag … 6 = Sonntag. */
+export function weekdayMonday(day: string): number {
+  return (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+}
