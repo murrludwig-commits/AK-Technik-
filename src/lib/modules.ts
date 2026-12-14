@@ -19,7 +19,8 @@ export type ModuleId =
   | "dateien"
   | "statistik"
   | "system"
-  | "einstellungen"
+  | "benutzer"
+  | "profil"
   | "telefonie";
 
 export type IconName =
@@ -35,7 +36,9 @@ export type IconName =
   | "stats"
   | "shield"
   | "settings"
-  | "phone";
+  | "phone"
+  | "users"
+  | "user";
 
 export interface AppModule {
   id: ModuleId;
@@ -51,27 +54,41 @@ export interface AppModule {
   available: boolean;
   /** Platz in der unteren Hauptnavigation (sonst unter „Mehr“) */
   primary: boolean;
+  /** Benötigtes Recht (ohne Angabe: alle angemeldeten Benutzer) */
+  permission?: string;
 }
 
 export const MODULES: readonly AppModule[] = [
   { id: "dashboard", label: "Dashboard", description: "Startseite mit Überblick", href: "/", icon: "dashboard", phase: 0, available: true, primary: true },
-  { id: "system", label: "System", description: "Systemstatus und Owner-Systemsteuerung", href: "/system", icon: "shield", phase: 0, available: true, primary: true },
-  { id: "einstellungen", label: "Einstellungen", description: "Profil, Sicherheit, Barrierefreiheit", href: "/einstellungen", icon: "settings", phase: 1, available: false, primary: false },
-  { id: "inventar", label: "Inventar", description: "Geräte, Lager, Ausleihe, Scannen", href: "/inventar", icon: "inventory", phase: 2, available: false, primary: true },
+  { id: "benutzer", label: "Benutzer", description: "Benutzer, Rollen, Rechte und Einladungen", href: "/benutzer", icon: "users", phase: 1, available: true, primary: true, permission: "users.view" },
+  { id: "system", label: "System", description: "Systemstatus und Protokolle", href: "/system", icon: "shield", phase: 0, available: true, primary: true, permission: "system.view" },
+  { id: "profil", label: "Profil", description: "Eigene Daten, Passwort, Abmelden", href: "/profil", icon: "user", phase: 1, available: true, primary: true },
+  { id: "inventar", label: "Inventar", description: "Geräte, Lager, Ausleihe, Scannen", href: "/inventar", icon: "inventory", phase: 2, available: false, primary: true, permission: "inventory.view" },
   { id: "auftraege", label: "Aufträge", description: "Aufträge und Veranstaltungen", href: "/auftraege", icon: "orders", phase: 3, available: false, primary: true },
   { id: "kalender", label: "Kalender", description: "AK-Technik-, Veranstaltungs- und Schuljahreskalender", href: "/kalender", icon: "calendar", phase: 3, available: false, primary: true },
   { id: "aufgaben", label: "Aufgaben", description: "Aufgaben und Teams", href: "/aufgaben", icon: "tasks", phase: 4, available: false, primary: true },
   { id: "chat", label: "Chat", description: "Chats und Benachrichtigungen", href: "/chat", icon: "chat", phase: 5, available: false, primary: true },
   { id: "dateien", label: "Dateien", description: "Dateien, Dokumente und Vorlagen", href: "/dateien", icon: "files", phase: 6, available: false, primary: false },
   { id: "ausweise", label: "Ausweise", description: "Mitarbeiterausweise", href: "/ausweise", icon: "badge", phase: 7, available: false, primary: true },
-  { id: "ki", label: "KI", description: "KI-Assistent", href: "/ki", icon: "ai", phase: 8, available: false, primary: true },
-  { id: "statistik", label: "Statistiken", description: "Auswertungen und Berichte", href: "/statistik", icon: "stats", phase: 9, available: false, primary: false },
+  { id: "ki", label: "KI", description: "KI-Assistent", href: "/ki", icon: "ai", phase: 8, available: false, primary: true, permission: "ai.use" },
+  { id: "statistik", label: "Statistiken", description: "Auswertungen und Berichte", href: "/statistik", icon: "stats", phase: 9, available: false, primary: false, permission: "stats.view" },
   { id: "telefonie", label: "Telefonie", description: "Einzel-, Gruppen- und Videoanrufe", href: "/telefonie", icon: "phone", phase: 11, available: false, primary: false },
 ] as const;
 
-/** Module, die in der unteren Navigation angezeigt werden. */
-export function navigationModules(modules: readonly AppModule[] = MODULES): AppModule[] {
-  return modules.filter((m) => m.available && m.primary);
+/** Darf ein Benutzer mit diesen Rechten das Modul sehen? */
+export function canSee(m: AppModule, can: (permission: string) => boolean): boolean {
+  return !m.permission || can(m.permission);
+}
+
+/**
+ * Module für die untere Navigation: fertig, Hauptmodul und erlaubt.
+ * Ohne `can` wird nur nach Verfügbarkeit gefiltert.
+ */
+export function navigationModules(
+  can: (permission: string) => boolean = () => true,
+  modules: readonly AppModule[] = MODULES,
+): AppModule[] {
+  return modules.filter((m) => m.available && m.primary && canSee(m, can));
 }
 
 /** Module, die noch in Arbeit sind, sortiert nach Phase. */

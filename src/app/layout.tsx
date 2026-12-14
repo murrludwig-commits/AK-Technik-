@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
-import { BottomNav } from "@/components/BottomNav";
+import { Suspense } from "react";
+import { AppNav } from "@/components/AppNav";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -33,7 +34,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <main id="inhalt" className="app__main">
             {children}
           </main>
-          <BottomNav />
+          <Suspense fallback={null}>
+            <AppNav />
+          </Suspense>
         </div>
       </body>
     </html>

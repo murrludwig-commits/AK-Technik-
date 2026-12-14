@@ -18,3 +18,12 @@ export function readSupabaseConfig(
   if (!url || !publishableKey) return null;
   return { url, publishableKey };
 }
+
+/** Wie readSupabaseConfig, aber mit klarer Fehlermeldung, wenn etwas fehlt. */
+export function requireSupabaseConfig(): SupabaseConfig {
+  const config = readSupabaseConfig();
+  if (!config) {
+    throw new Error("Supabase ist nicht konfiguriert: NEXT_PUBLIC_SUPABASE_URL und NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY setzen.");
+  }
+  return config;
+}

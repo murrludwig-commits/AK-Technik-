@@ -235,4 +235,16 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 
 ✅ **Phase 0 abgeschlossen (14.12.2026):** Next.js-App, Supabase-Projekt `ak-technik-center` (EU, Frankfurt), Design-Grundlagen, untere Navigation, Protokolltabellen, Tests und CI.
 
-**Als Nächstes: Phase 1** – Anmeldung, Benutzer, Rollen und Rechte.
+✅ **Phase 1a abgeschlossen (14.12.2026):**
+- Anmeldung mit E-Mail und Passwort, Abmelden, Sitzungserneuerung (Proxy)
+- Ersteinrichtung: Das erste Konto wird automatisch Owner (danach gesperrt)
+- Registrierung nur per Einladung (einmal nutzbarer Link und QR-Code, 1–30 Tage gültig, widerrufbar); Konten ohne Einladung warten auf Freigabe
+- Rollen (Owner, Administrator, Mitarbeiter, Mitglied, Ehemaliges Mitglied, Besucher sowie eigene Rollen) mit granularen Rechten; individuelle und befristete Einzelrechte
+- Owner-Schutz: immer alle Rechte, nicht änderbar durch andere, nur der Owner verwaltet Administratoren
+- Benutzerverwaltung: Suche, Filter, Stammdaten, Rolle, Freigeben, Sperren, Archivieren, Wiederaufnahme, Verlängerung durch den Owner
+- Austrittsautomatik: täglich, Austritt am 31. Juli des Abschlussjahres (Klasse 9)
+- Profil: eigene Telefonnummer mit Sichtbarkeit, Passwort ändern
+- Unveränderliches Änderungsprotokoll mit Anzeige im Systembereich
+- Tests: 12 Datenbanktests (`supabase/tests/rechte_test.sql`), 28 Unit-Tests, 25 Browser-Prüfungen (`tests/e2e/`)
+
+**Als Nächstes: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).

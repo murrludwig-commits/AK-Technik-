@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MODULES, isActive, navigationModules, plannedModules, type AppModule } from "@/lib/modules";
+import { MODULES, canSee, isActive, navigationModules, plannedModules, type AppModule } from "@/lib/modules";
+
+const nobody = () => false;
+const everyone = () => true;
 
 describe("Modul-Register", () => {
   it("enthält jede Modul-ID und jeden Pfad genau einmal", () => {
@@ -8,7 +11,7 @@ describe("Modul-Register", () => {
   });
 
   it("zeigt in der Navigation nur verfügbare Hauptmodule (keine Buttons ohne Funktion)", () => {
-    for (const m of navigationModules()) {
+    for (const m of navigationModules(everyone)) {
       expect(m.available).toBe(true);
       expect(m.primary).toBe(true);
     }
@@ -19,7 +22,7 @@ describe("Modul-Register", () => {
       { id: "inventar", label: "Inventar", description: "", href: "/inventar", icon: "inventory", phase: 2, available: false, primary: true },
       { id: "dashboard", label: "Dashboard", description: "", href: "/", icon: "dashboard", phase: 0, available: true, primary: true },
     ];
-    expect(navigationModules(fake).map((m) => m.id)).toEqual(["dashboard"]);
+    expect(navigationModules(everyone, fake).map((m) => m.id)).toEqual(["dashboard"]);
     expect(plannedModules(fake).map((m) => m.id)).toEqual(["inventar"]);
   });
 
@@ -28,8 +31,18 @@ describe("Modul-Register", () => {
     expect(phases).toEqual([...phases].sort((a, b) => a - b));
   });
 
-  it("in Phase 0 sind genau Dashboard und System verfügbar", () => {
-    expect(navigationModules().map((m) => m.id)).toEqual(["dashboard", "system"]);
+  it("zeigt Benutzern ohne Verwaltungsrechte nur Dashboard und Profil", () => {
+    expect(navigationModules(nobody).map((m) => m.id)).toEqual(["dashboard", "profil"]);
+  });
+
+  it("zeigt mit allen Rechten Dashboard, Benutzer, System und Profil", () => {
+    expect(navigationModules(everyone).map((m) => m.id)).toEqual(["dashboard", "benutzer", "system", "profil"]);
+  });
+
+  it("prüft das benötigte Recht eines Moduls", () => {
+    const benutzer = MODULES.find((m) => m.id === "benutzer")!;
+    expect(canSee(benutzer, (p) => p === "users.view")).toBe(true);
+    expect(canSee(benutzer, (p) => p === "users.invite")).toBe(false);
   });
 });
 
@@ -39,8 +52,7 @@ describe("isActive", () => {
     expect(isActive("/", "/system")).toBe(false);
   });
   it("markiert Unterseiten, aber keine Namensvettern", () => {
-    expect(isActive("/system", "/system")).toBe(true);
-    expect(isActive("/system", "/system/backups")).toBe(true);
+    expect(isActive("/benutzer", "/benutzer/rollen")).toBe(true);
     expect(isActive("/system", "/systemfremd")).toBe(false);
   });
 });

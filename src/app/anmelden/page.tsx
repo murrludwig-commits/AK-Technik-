@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { AuthCard } from "@/components/AuthCard";
+import { ActionForm } from "@/components/form/ActionForm";
+import { Field } from "@/components/form/Field";
+import { signIn } from "@/app/auth-actions";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Anmelden" };
+
+export default function LoginPage() {
+  return (
+    <AuthCard title="Anmelden" subtitle="Willkommen zurück">
+      <ActionForm action={signIn} submitLabel="Anmelden" pendingLabel="Anmeldung läuft …">
+        <Field label="E-Mail-Adresse" name="email" type="email" autoComplete="email" required />
+        <Field label="Passwort" name="password" type="password" autoComplete="current-password" required />
+      </ActionForm>
+      <p className="muted" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
+        Noch kein Konto? Der Zugang erfolgt per Einladung durch den Owner oder einen Administrator.
+      </p>
+      <Suspense fallback={null}>
+        <SetupHint />
+      </Suspense>
+    </AuthCard>
+  );
+}
+
+/** Hinweis auf die Ersteinrichtung, solange es noch keinen Owner gibt. */
+async function SetupHint() {
+  await connection();
+  const supabase = await createClient();
+  const { data: exists } = await supabase.rpc("owner_exists");
+  if (exists !== false) return null;
+  return (
+    <p className="notice notice--info">
+      Das System ist noch nicht eingerichtet. <Link href="/einrichtung">Jetzt als Owner einrichten</Link>
+    </p>
+  );
+}
