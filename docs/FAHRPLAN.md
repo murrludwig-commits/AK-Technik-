@@ -1,0 +1,236 @@
+# AK Technik Center – Entwicklungsfahrplan
+
+**Stand:** 14.12.2026 · **Grundlage:** [`MASTERKONZEPT.md`](./MASTERKONZEPT.md) (Version 1.0) · **Design:** Design-Entwurf „AK Technik Center – Design-Entwurf“ (17 Bildschirme, Navigation auf allen Geräten unten)
+
+Dieser Fahrplan beschreibt, **in welcher Reihenfolge** das AK Technik Center gebaut wird, **wie** es technisch aufgebaut ist und **was** am Ende jeder Phase wirklich funktionieren muss. Er ist ein Arbeitsdokument und wird nach jeder Phase aktualisiert.
+
+---
+
+## 1. Grundprinzipien
+
+1. **Fundament zuerst.** Anmeldung, Rollen, Berechtigungen und Protokollierung kommen vor allen anderen Modulen. Jedes spätere Modul baut darauf auf (Konzept §4, Regel 6).
+2. **Jede Phase liefert etwas Echtes.** Am Ende einer Phase ist das Modul produktiv nutzbar: Daten werden dauerhaft gespeichert, es gibt keine Platzhalter-Buttons und keine erfundenen Daten (Regeln 1–4).
+3. **Rechte werden in der Datenbank geprüft.** Jede Tabelle wird durch Row Level Security (RLS) geschützt. Die Oberfläche blendet nur aus, die Datenbank entscheidet (Regel 6).
+4. **Alles Wichtige wird protokolliert.** Ein zentrales Änderungsprotokoll (`audit_log`) gibt es ab Phase 0, alle Module schreiben hinein (Regel 5).
+5. **Getestet wird pro Modul.** Jede Phase bringt automatische Tests mit, vor allem für die Berechtigungen (Regel 13).
+6. **Ehrlich bei Grenzen.** Was als Web-App nicht oder nur eingeschränkt geht, wird gekennzeichnet (siehe Abschnitt 6), statt es vorzutäuschen.
+
+---
+
+## 2. Technische Architektur
+
+| Baustein | Technik | Wofür |
+|---|---|---|
+| Frontend | **Next.js** (App Router, TypeScript, React) | Eine Oberfläche für iPhone, iPad, Android, Windows und Browser |
+| Installierbare App | **PWA** (Progressive Web App) | Auf dem Home-Bildschirm installierbar, Push-Benachrichtigungen, Offline-Grundfunktionen |
+| Datenbank | **Supabase Postgres** | Alle Daten, Transaktionen, Volltextsuche |
+| Anmeldung | **Supabase Auth** | E-Mail/Passwort, Apple, Google, Passkeys (WebAuthn), Zwei-Faktor |
+| Rechteprüfung | **Postgres Row Level Security** + Datenbankfunktion `has_permission()` | Serverseitige Prüfung jeder Abfrage |
+| Echtzeit | **Supabase Realtime** | Chat, Live-Aktualisierung von Aufträgen, Inventar und Kalender auf allen Geräten |
+| Dateien | **Supabase Storage** | Fotos, Anleitungen, Dokumente, Sprachnachrichten, mit Zugriffsregeln |
+| Serverlogik | **Next.js Server Actions** + **Supabase Edge Functions** | KI-Aufrufe, Exporte, Ausweis-Signaturen, geplante Aufgaben |
+| Geplante Jobs | **Postgres `pg_cron`** | Austritt nach Schuljahresende, Erinnerungen, Backup-Prüfung |
+| KI | KI-Anbieter über eine eigene Schnittstelle (Anbieter noch offen, siehe §5) | KI-Assistent mit Werkzeugen, die die Benutzerrechte beachten |
+| Hosting | Frontend z. B. **Vercel**, Datenbank **Supabase in der EU (Frankfurt)** | DSGVO-konforme Datenhaltung |
+
+### 2.1 Modulstruktur im Code
+
+```
+app/                  Seiten (Dashboard, Inventar, Aufträge, …)
+modules/
+  core/               Anmeldung, Benutzer, Rollen, Rechte, Protokoll
+  inventory/          Inventar und Lager
+  orders/             Aufträge und Veranstaltungen
+  calendar/           Kalender und Termine
+  tasks/              Aufgaben und Teams
+  chat/               Chat und Benachrichtigungen
+  files/              Dateien und Vorlagen
+  badges/             Ausweise
+  ai/                 KI-Assistent
+  stats/              Statistiken und Berichte
+  system/             Owner-Systemsteuerung, Backups, Wartung
+supabase/migrations/  Datenbankschema, versioniert
+tests/                Automatische Tests
+```
+
+Jedes Modul ist eigenständig (eigene Tabellen, eigene Seiten, eigene Tests). Module kommunizieren über klar definierte Funktionen und über die Datenbank, zum Beispiel: Auftrag → reserviert Inventar → erzeugt Termin → verteilt Aufgaben.
+
+---
+
+## 3. Datenmodell (Kern)
+
+Dies ist eine Übersicht. Die genauen Spalten entstehen in der jeweiligen Phase.
+
+**Benutzer und Rechte (Phase 1)**
+- `profiles`: Name, Klasse, Schuljahr, Eintritt, Austritt, Mitgliedsnummer, Telefon (mit Sichtbarkeit), Aufgabenbereich, `is_owner`, `hidden_from_member_list`
+- `roles`: Owner, Administrator, Mitarbeiter, Mitglied, Ehemaliges Mitglied, Besucher sowie eigene Rollen
+- `permissions`: Katalog der einzelnen Rechte, z. B. `inventory.view` oder `inventory.edit`
+- `role_permissions`, `user_roles`, `user_permission_overrides` (individuelle Rechte, auch zeitlich begrenzt)
+- `invitations`: Einladungen per Link oder QR-Code
+- `devices`, `sessions_log`: Geräteverwaltung und Anmeldeverlauf
+- `audit_log`: wer, was, wann, vorher/nachher, Quelle (Mensch oder KI)
+
+**Inventar (Phase 2):** `item_categories`, `locations` (Lager → Regal → Fach), `items`, `item_tags` (QR/NFC-Kennung, zufällig, ohne persönliche Daten), `item_condition_history`, `loans`, `reservations`, `stock_minimums`
+
+**Aufträge und Kalender (Phase 3):** `order_types`, `orders`, `order_status_history`, `order_members`, `order_items` (verknüpft mit `reservations`), `checklists`, `checklist_items`, `calendars` (genau 3), `events`, `event_attendees`, `school_years` (Ferien, Austrittstermine)
+
+**Aufgaben (Phase 4):** `task_types`, `tasks`, `task_assignees`, `task_comments`, `teams`, `team_members`
+
+**Kommunikation (Phase 5):** `conversations` (Typen: Einzel, Gruppe, Klasse, Team, Auftrag, zentral), `conversation_members`, `messages`, `message_attachments`, `notifications`, `notification_settings`, `push_subscriptions`
+
+**Dateien und Vorlagen (Phase 6):** `folders`, `files`, `file_versions`, `file_shares`, `template_types`, `templates`, `template_versions`
+
+**Ausweise (Phase 7):** `badges`, `badge_designs`, `badge_scans`
+
+**KI (Phase 8):** `ai_settings`, `ai_assistants`, `ai_conversations`, `ai_messages`, `ai_actions` (vorgeschlagen / bestätigt / ausgeführt / abgelehnt), `ai_usage` (Kosten und Limits), `knowledge_documents`
+
+**System (Phase 10):** `system_settings`, `feature_flags`, `system_messages`, `backup_runs`
+
+---
+
+## 4. Phasen
+
+Jede Phase endet mit einer **Abnahme**: Du testest das Modul, danach geht es weiter. Die Reihenfolge ist so gewählt, dass jedes Modul nur auf bereits fertigen Modulen aufbaut.
+
+### Phase 0 – Projektfundament
+**Ziel:** Ein lauffähiges, leeres Gerüst im endgültigen Design.
+- Next.js-Projekt mit TypeScript, Lint, Formatierung
+- Supabase-Projekt (EU-Region), Migrationen im Repository
+- Design-Grundlagen aus dem Entwurf: Farben, Schrift, Abstände, Bausteine (Karte, Button, Schalter, Tabelle, Statuschip)
+- App-Hülle mit **unterer Navigation auf allen Geräten**
+- PWA-Grundgerüst (installierbar)
+- `audit_log` und Fehlerprotokoll
+- Automatische Tests und Prüfungen bei jedem Push (GitHub Actions)
+
+**Fertig, wenn:** Die App lässt sich öffnen und installieren, die Navigation funktioniert, und die Tests laufen automatisch. Seiten, deren Modul noch nicht gebaut ist, sind **nicht** in der Navigation (Regel 2).
+
+### Phase 1 – Anmeldung, Benutzer, Rollen und Rechte *(Konzept §2, §3, §4, §12.1, §12.2)*
+- Anmeldung mit E-Mail/Benutzername und Passwort, Google, Apple und Passkey; PIN als Schnellentsperrung auf bekannten Geräten
+- Zwei-Faktor-Authentifizierung, Geräteverwaltung, Anmeldeverlauf, Gerät aus der Ferne abmelden
+- Einladungen per Link und QR-Code, Freigabe durch Owner oder Administrator
+- Rollen inklusive eigener Rollen und granularer Rechte, individuelle und zeitlich begrenzte Rechte
+- **Owner-Sonderstatus:** volle Rechte, dauerhaft, nicht in der Mitgliederliste, im Protokoll nachvollziehbar
+- Benutzerverwaltung: suchen, filtern, sperren, Mehrfachbearbeitung
+- Profil und Einstellungen (Benachrichtigungen kommen in Phase 5)
+- Mitgliedschaftsautomatik: Austrittsdatum aus Klasse und Schuljahr, automatisches Ausscheiden in den Sommerferien, Archiv, Wiedereintritt, Verlängerung durch den Owner (die genauen Regeln klären wir vorher, siehe §5)
+
+**Fertig, wenn:** Tests beweisen, dass jede Rolle nur sieht und ändert, was sie darf, und zwar auch bei direkten Datenbankzugriffen.
+
+### Phase 2 – Inventar und Lager *(Konzept §7)*
+- Kategorien, Lagerorte (Lager → Regal → Fach), Geräte mit allen Feldern und Fotos
+- Zustände inklusive Verlauf, Ausleihen, Rückgabe, Reservierung, Mindestbestände mit Warnungen
+- QR-Codes erzeugen und drucken; **QR- und Barcode-Scan per Kamera** auf allen Geräten; Mehrfachscan
+- NFC: Lesen und Beschreiben von Tags (Einschränkungen siehe Abschnitt 6)
+- Änderungshistorie, Inventurbericht, PDF- und Excel-Export
+
+### Phase 3 – Aufträge, Veranstaltungen und Kalender *(Konzept §8, §15)*
+- Eigene Auftragsarten, alle Auftragsfelder, Statusablauf mit Verlauf, Duplizieren
+- Team zuweisen, Geräte reservieren (verknüpft mit Phase 2), Checklisten, Dateien, Fotos
+- Die drei Kalender mit Tag-, Wochen-, Monats- und Jahresansicht sowie Agenda
+- Termine automatisch aus Aufträgen, wiederkehrende Termine, Zu- und Absagen
+- **Konfliktprüfung:** Personen-, Geräte- und Zeitüberschneidungen
+- Auftragsabschluss: Bericht, Arbeitszeiten, Unterschrift, Archiv, PDF
+- Kalenderexport (iCal)
+
+### Phase 4 – Aufgaben und Teams *(Konzept §16)*
+- Eigene Aufgabentypen, Erstellung manuell, aus Aufträgen und aus Vorlagen, wiederkehrend
+- Zuweisung an Personen und Teams, freiwillige Übernahme, Vertretung, Übergabe
+- Status, Prioritäten, Fristen, Checklisten, Kommentare, Anhänge, Zeiterfassung
+- Kanban-, Listen- und Kalenderansicht, überfällige Aufgaben, Abnahme
+
+### Phase 5 – Chat und Benachrichtigungen *(Konzept §6.1–6.3)*
+- Zentraler AK-Technik-Chat, Einzel-, Gruppen-, Klassen-, Team- und Auftragschats
+- Bilder, Dateien, Sprachnachrichten, Bearbeiten, Löschen, Zitieren, Suchen, Erwähnungen
+- In-App- und Push-Benachrichtigungen für alle Ereignisse aus §6.3, individuell einstellbar
+- Tägliche und wöchentliche Terminübersicht
+
+### Phase 6 – Dateien und Vorlagen *(Konzept §9, §17)*
+- Ordner, Teamordner, persönlicher Speicher, Schlagwörter, Favoriten, Suche
+- Versionierung, Papierkorb, Freigaben (auch zeitlich begrenzt, nur lesen oder bearbeiten)
+- Vorschau ohne Download, Speicherlimits und -statistik
+- Vorlagenarten, Vorlagenbibliothek (gemeinsam und privat), Freigabe durch Administratoren
+- Export als PDF, Word, Excel, CSV und Druck; Dateien per QR-Code öffnen
+
+### Phase 7 – Mitarbeiterausweise *(Konzept §10)*
+- Ausweis-Designs (rollenabhängig, eigenes Logo), Ausweistypen inklusive Besucherausweis
+- **Sicherer QR-Code:** enthält nur eine signierte, kurzlebige Kennung; die Gültigkeit wird serverseitig geprüft
+- Scan-Ansicht für Owner und Administratoren, Scanprotokoll, Sperren, Neuausstellen, Verlustmeldung
+- Druckansicht und Export als Bild; Apple Wallet als eigener Schritt (siehe §5 und Abschnitt 6)
+
+### Phase 8 – KI-Assistent *(Konzept §11, KI-Teile aus §8.6, §9.5, §17.6)*
+- KI-Chat mit Text, Datei-Upload, Bildanalyse und Spracheingabe
+- **Werkzeuge** für Inventar, Aufträge, Kalender, Aufgaben und Vorlagen. Jedes Werkzeug ruft dieselben serverseitigen Funktionen auf wie die Oberfläche, die KI hat also **nie mehr Rechte als der Benutzer**
+- Bestätigungsablauf: Die KI schlägt Änderungen vor, der Benutzer bestätigt; kritische Aktionen brauchen eine zusätzliche Bestätigung; der Owner legt fest, welche ungefährlichen Aktionen automatisch laufen dürfen
+- KI-Aktionsprotokoll, Kosten- und Nutzungslimits pro Benutzer, KI an- und ausschaltbar
+- Wissensdatenbank aus Bedienungsanleitungen und Datenblättern
+- Auftragsvorbereitung, Konfliktanalyse, Checklisten, Berichte und Zusammenfassungen
+
+### Phase 9 – Statistiken und Berichte *(Konzept §14)*
+- Statistiken aus echten Daten (Mitglieder, Aufträge, Inventar, Auslastung, KI-Nutzung)
+- Allgemeine Statistiken für alle, personenbezogene nur mit Berechtigung
+- Monats-, Jahres-, Veranstaltungs- und Inventarberichte; Export als PDF, Excel, Word und CSV; Versand per E-Mail
+
+### Phase 10 – Owner-Systemsteuerung, Sicherheit und Datenschutz *(Konzept §12, §13)*
+- Systemstatus (Server, Datenbank, Speicher, Sitzungen, API, KI), Sicherheitsdashboard
+- Wartungsmodus, Notfallmodus, Systemnachrichten, Funktionen an- und ausschalten
+- Backup-Verwaltung mit **regelmäßigem Wiederherstellungstest**, Export und Import der Konfiguration
+- Datenschutz: eigene Daten exportieren, Löschung beantragen, Einwilligungen, Aufbewahrungsregeln
+- Eigene Felder, Status, Workflows und Formulare
+
+### Phase 11 – Telefonie *(Konzept §6.4)*
+- Einzel-, Gruppen- und Videoanrufe über WLAN und mobile Daten (WebRTC)
+- Anrufverlauf, Stummschalten, Lautsprecher, Erreichbarkeitsstatus, Weiterleitung
+- Braucht einen Relay-Server (TURN) oder einen Dienst wie LiveKit; Einschränkungen siehe Abschnitt 6
+- Kommt bewusst zuletzt, weil sie technisch am aufwendigsten ist und vom Chat (Phase 5) abhängt
+
+---
+
+## 5. Offene Entscheidungen (aus Konzept §20)
+
+Diese Punkte werden **vor** der jeweiligen Phase gemeinsam entschieden, nicht stillschweigend.
+
+| Thema | Wird gebraucht ab | Vorschlag |
+|---|---|---|
+| Hosting und Datenbank | Phase 0 | Supabase EU (Frankfurt) + Vercel; kostenloser Einstieg möglich, später kostenpflichtiger Tarif für Backups |
+| Schuljahres- und Austrittsregeln | Phase 1 | Festlegen: Letzte Klassenstufe je Schulform, Stichtag (z. B. erster Ferientag), Umgang mit Wiederholern |
+| Speicherlimits | Phase 6 | Pro Benutzer, pro Team und gesamt, abhängig vom Supabase-Tarif |
+| Apple Wallet | Phase 7 | Braucht ein Apple-Developer-Konto (kostenpflichtig) und ein Zertifikat zum Signieren |
+| KI-Anbieter und Kosten | Phase 8 | Anbieter auswählen, Monatsbudget festlegen, Limits pro Benutzer |
+| Externe Kalender | Phase 3 | Zuerst iCal-Export (einfach), später Google- oder Outlook-Anbindung |
+| Telefonie-Infrastruktur | Phase 11 | Eigener TURN-Server oder Dienst wie LiveKit (laufende Kosten) |
+| Bereitstellung und Updates | Phase 0 | Automatisch bei jedem Merge in `main`, Vorschau-Umgebung pro Änderung |
+| Veranstaltungstechnik (Planungsrunde 17) | Phase 3 | Noch offen |
+
+---
+
+## 6. Bekannte technische Grenzen einer Web-App (PWA)
+
+Damit keine falschen Erwartungen entstehen (Regel 1):
+
+| Funktion | Android | iPhone / iPad | Windows / Browser |
+|---|---|---|---|
+| QR- und Barcode-Scan per Kamera | ✅ | ✅ | ✅ (mit Webcam) |
+| NFC lesen und beschreiben | ✅ (Chrome) | ❌ Safari unterstützt kein Web-NFC | ❌ |
+| Push-Benachrichtigungen | ✅ | ✅ wenn die App auf dem Home-Bildschirm installiert ist | ✅ |
+| Anrufe im Hintergrund annehmen | ⚠️ eingeschränkt | ❌ nur mit nativer App (CallKit) | ⚠️ solange der Tab offen ist |
+| Screenshot-Schutz für Ausweise | ❌ im Web nicht möglich | ❌ | ❌ |
+| Apple Wallet | – | ✅ über signierte Pass-Datei | – |
+
+**Lösung für später:** Sollten NFC auf dem iPhone, Telefonie im Hintergrund oder Screenshot-Schutz unverzichtbar werden, kann dieselbe App mit **Capacitor** in eine native iOS- und Android-App verpackt werden, ohne alles neu zu schreiben. Diese Entscheidung treffen wir vor Phase 7 bzw. Phase 11.
+
+---
+
+## 7. Datenschutz-Hinweis
+
+Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teils von Minderjährigen. Vor dem echten Einsatz sollten deshalb geklärt werden:
+- Abstimmung mit der Schulleitung und der oder dem Datenschutzbeauftragten der Schule
+- Einwilligungen, bei unter 16-Jährigen ggf. durch die Erziehungsberechtigten
+- Verzeichnis der Verarbeitungstätigkeiten und Datenschutzerklärung
+- Auftragsverarbeitungsverträge mit Hosting- und KI-Anbietern
+- Sparsamkeit: Die KI erhält nur die Daten, die für die jeweilige Anfrage nötig sind
+
+---
+
+## 8. Nächster Schritt
+
+**Phase 0 starten:** Next.js-Projekt anlegen, Supabase-Projekt in der EU einrichten, Design-Grundlagen aus dem Entwurf übernehmen und die App-Hülle mit unterer Navigation bauen.
