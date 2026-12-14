@@ -266,4 +266,17 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Profilfoto-Upload im Profil (privater Speicher, nur der eigene Ordner)
 - Noch offen für Phase 7: Ausweis-Designs, Besucherausweise, Druckversion, Verlust melden, Missbrauchserkennung, Apple Wallet. Echter Screenshot-Schutz ist im Browser technisch nicht möglich (nur mit nativer App).
 
+✅ **Phase 3 abgeschlossen (14.12.2026):**
+- Aufträge: eigene Auftragsarten, alle Felder aus §8.2, 11 Status mit Ablaufanzeige, Prioritäten, Verantwortliche und Team mit Aufgaben, Checkliste (Team darf abhaken), Abschlussbericht mit Problemen und Arbeitszeiten, Duplizieren, Verlauf, Druck/PDF
+- Geräte aus dem Inventar für Aufträge reservieren (Aufbau bis Abbau); Zeitänderungen verschieben Reservierungen mit Konfliktprüfung; Abbruch gibt Geräte frei
+- Konflikterkennung: Person doppelt eingeplant, Ort doppelt belegt, reserviertes Gerät defekt oder ausgeliehen
+- Genau drei Kalender (AK-Technik, Veranstaltungen, Schuljahr) mit Tag-, Wochen-, Monats- und Listenansicht, ein-/ausblendbar
+- Aufträge erscheinen automatisch im Veranstaltungskalender, Auf- und Abbau im AK-Technik-Kalender
+- Eigene und ganztägige Termine, Teilnehmende mit Zu-/Absage, iCal-Export
+- Neue Rechte: orders.view, calendar.view, calendar.edit
+- Tests: Datenbanktests (`supabase/tests/auftraege_test.sql`), 56 Unit-Tests, 20 Browser-Prüfungen
+- Später: wiederkehrende Termine, Jahresansicht, Erinnerungen (Phase 5), Dateien/Fotos/Unterschriften am Auftrag (Phase 6)
+
+🔄 **Änderung der Reihenfolge (14.12.2026):** Auf Wunsch wird **Phase 8 (KI-Assistent „AK Info“) vorgezogen** – direkt nach Phase 3. Anbieter: **Google Gemini**. Festlegungen: schwebende Sprechblase am rechten Rand (gedrückt halten = verschieben, antippen = Chat mit Mikrofon); immer nur eine Person gleichzeitig; Tageslimit 10 Anfragen pro Benutzer, Administratoren und Owner unbegrenzt; Warnung bei erreichtem Limit oder erschöpftem Google-Kontingent.
+
 **Offen: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).

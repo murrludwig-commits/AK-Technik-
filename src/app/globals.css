@@ -928,3 +928,127 @@ a.kpi:hover {
   background: var(--accent);
   border-radius: 4px;
 }
+
+/* ---------------- Kalender ---------------- */
+
+.cal-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid;
+  color: var(--text);
+  font-size: 13px;
+}
+.cal-toggle[aria-pressed="false"] {
+  color: var(--text-muted);
+}
+.cal-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  border: 2px solid;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.cal-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 700px;
+}
+.cal-head {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 4px 8px;
+}
+.cal-day {
+  min-height: 108px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cal-day.is-out {
+  background: transparent;
+  opacity: 0.55;
+}
+.cal-day.is-today,
+.cal-col.is-today {
+  border-color: var(--accent);
+}
+.cal-num {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  align-self: flex-start;
+  min-width: 24px;
+}
+.cal-event {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 6px;
+  border-radius: 5px;
+  border-left: 3px solid;
+  background: var(--surface-raised);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-event.is-cancelled {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+.cal-week {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.cal-col {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 160px;
+  min-width: 0;
+}
+.cal-col__head {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.cal-col .cal-event {
+  white-space: normal;
+}
+
+/* Untere Navigation auf schmalen Bildschirmen kompakter (bis 6 Punkte ohne Scrollen) */
+@media (max-width: 480px) {
+  .bottom-nav {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .bottom-nav__list {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .bottom-nav__list > li {
+    flex: 1 1 0;
+    min-width: 56px;
+  }
+  .bottom-nav__link {
+    font-size: 10.5px;
+    padding: 0 2px;
+  }
+}

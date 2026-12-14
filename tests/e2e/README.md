@@ -23,3 +23,7 @@ Benötigt Playwright mit Chromium.
 ## Ausweis
 
 - `ausweis.e2e.cjs`: Profilfoto hochladen, „Mein Ausweis“ mit QR-Code, Admin scannt den Code mit simulierter Kamera (ffmpeg nötig) und sieht „Ausweis gültig“. Erwartet `gesicht.jpg` in `E2E_OUT`.
+
+## Aufträge und Kalender (Phase 3)
+
+- `auftraege-kalender.e2e.cjs`: Auftrag mit Aufbau/Abbau anlegen, Team, Gerät reservieren, Checkliste, Status, Konflikte, Kalenderansichten, eigene und ganztägige Termine, iCal-Export, Zusage und Abhaken durch ein Mitglied. Erwartet mindestens ein Gerät im Inventar.
