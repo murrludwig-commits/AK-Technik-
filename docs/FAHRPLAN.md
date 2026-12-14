@@ -112,7 +112,7 @@ Jede Phase endet mit einer **Abnahme**: Du testest das Modul, danach geht es wei
 - **Owner-Sonderstatus:** volle Rechte, dauerhaft, nicht in der Mitgliederliste, im Protokoll nachvollziehbar
 - Benutzerverwaltung: suchen, filtern, sperren, Mehrfachbearbeitung
 - Profil und Einstellungen (Benachrichtigungen kommen in Phase 5)
-- Mitgliedschaftsautomatik: Austrittsdatum aus Klasse und Schuljahr, automatisches Ausscheiden in den Sommerferien, Archiv, Wiedereintritt, Verlängerung durch den Owner (die genauen Regeln klären wir vorher, siehe §5)
+- Mitgliedschaftsautomatik: Abschlussjahr = Schuljahr, in dem das Mitglied die 9. Klasse besucht (pro Mitglied änderbar); automatisches Ausscheiden am 31. Juli dieses Jahres, Ausweis deaktivieren, Archiv, Wiedereintritt, Verlängerung durch den Owner (siehe §5)
 
 **Fertig, wenn:** Tests beweisen, dass jede Rolle nur sieht und ändert, was sie darf, und zwar auch bei direkten Datenbankzugriffen.
 
@@ -192,7 +192,7 @@ Diese Punkte werden **vor** der jeweiligen Phase gemeinsam entschieden, nicht st
 | Thema | Wird gebraucht ab | Vorschlag |
 |---|---|---|
 | Hosting und Datenbank | Phase 0 | Supabase EU (Frankfurt) + Vercel; kostenloser Einstieg möglich, später kostenpflichtiger Tarif für Backups |
-| Schuljahres- und Austrittsregeln | Phase 1 | Festlegen: Letzte Klassenstufe je Schulform, Stichtag (z. B. erster Ferientag), Umgang mit Wiederholern |
+| Schuljahres- und Austrittsregeln | Phase 1 | ✅ **Entschieden (14.12.2026):** letzte Klasse ist die **9. Klasse**; Austritt immer am **31. Juli** des Abschlussjahres; Owner und Admins können das **Abschlussjahr pro Mitglied anpassen** (z. B. bei Wiederholung), zusätzlich manuelle Verlängerung durch den Owner |
 | Speicherlimits | Phase 6 | Pro Benutzer, pro Team und gesamt, abhängig vom Supabase-Tarif |
 | Apple Wallet | Phase 7 | Braucht ein Apple-Developer-Konto (kostenpflichtig) und ein Zertifikat zum Signieren |
 | KI-Anbieter und Kosten | Phase 8 | Anbieter auswählen, Monatsbudget festlegen, Limits pro Benutzer |
@@ -233,4 +233,6 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 
 ## 8. Nächster Schritt
 
-**Phase 0 starten:** Next.js-Projekt anlegen, Supabase-Projekt in der EU einrichten, Design-Grundlagen aus dem Entwurf übernehmen und die App-Hülle mit unterer Navigation bauen.
+✅ **Phase 0 abgeschlossen (14.12.2026):** Next.js-App, Supabase-Projekt `ak-technik-center` (EU, Frankfurt), Design-Grundlagen, untere Navigation, Protokolltabellen, Tests und CI.
+
+**Als Nächstes: Phase 1** – Anmeldung, Benutzer, Rollen und Rechte.

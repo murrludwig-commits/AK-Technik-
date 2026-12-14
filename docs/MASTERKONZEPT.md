@@ -87,6 +87,8 @@ Das System soll:
 - Wiedereintritt ermöglichen.
 - Eine manuelle Verlängerung durch den Owner erlauben.
 
+> **Entscheidung (14.12.2026):** Letzte Klasse ist die 9. Klasse. Die Mitgliedschaft endet automatisch am **31. Juli** des Abschlussjahres. Owner und Administratoren können das Abschlussjahr pro Mitglied anpassen (z. B. bei Wiederholung).
+
 ## 3. Anmeldung und Benutzerverwaltung
 
 ### 3.1 Anmeldemöglichkeiten
