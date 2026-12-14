@@ -60,10 +60,10 @@ export interface AppModule {
 
 export const MODULES: readonly AppModule[] = [
   { id: "dashboard", label: "Dashboard", description: "Startseite mit Überblick", href: "/", icon: "dashboard", phase: 0, available: true, primary: true },
+  { id: "inventar", label: "Inventar", description: "Geräte, Lager, Ausleihe, Scannen", href: "/inventar", icon: "inventory", phase: 2, available: true, primary: true, permission: "inventory.view" },
   { id: "benutzer", label: "Benutzer", description: "Benutzer, Rollen, Rechte und Einladungen", href: "/benutzer", icon: "users", phase: 1, available: true, primary: true, permission: "users.view" },
   { id: "system", label: "System", description: "Systemstatus und Protokolle", href: "/system", icon: "shield", phase: 0, available: true, primary: true, permission: "system.view" },
   { id: "profil", label: "Profil", description: "Eigene Daten, Passwort, Abmelden", href: "/profil", icon: "user", phase: 1, available: true, primary: true },
-  { id: "inventar", label: "Inventar", description: "Geräte, Lager, Ausleihe, Scannen", href: "/inventar", icon: "inventory", phase: 2, available: false, primary: true, permission: "inventory.view" },
   { id: "auftraege", label: "Aufträge", description: "Aufträge und Veranstaltungen", href: "/auftraege", icon: "orders", phase: 3, available: false, primary: true },
   { id: "kalender", label: "Kalender", description: "AK-Technik-, Veranstaltungs- und Schuljahreskalender", href: "/kalender", icon: "calendar", phase: 3, available: false, primary: true },
   { id: "aufgaben", label: "Aufgaben", description: "Aufgaben und Teams", href: "/aufgaben", icon: "tasks", phase: 4, available: false, primary: true },

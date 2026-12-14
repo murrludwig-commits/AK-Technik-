@@ -11,9 +11,9 @@ function links() {
 }
 
 describe("BottomNav", () => {
-  it("zeigt einem Mitglied ohne Verwaltungsrechte nur Dashboard und Profil", () => {
+  it("zeigt einem Mitglied Dashboard, Inventar und Profil", () => {
     render(<BottomNav permissions={["inventory.view", "ai.use"]} isOwner={false} />);
-    expect(links()).toEqual(["Dashboard", "Profil"]);
+    expect(links()).toEqual(["Dashboard", "Inventar", "Profil"]);
   });
 
   it("zeigt Benutzerverwaltung nur mit users.view und markiert die aktive Seite", () => {
@@ -24,6 +24,6 @@ describe("BottomNav", () => {
 
   it("zeigt dem Owner alles, auch ohne einzelne Rechte", () => {
     render(<BottomNav permissions={[]} isOwner />);
-    expect(links()).toEqual(["Dashboard", "Benutzer", "System", "Profil"]);
+    expect(links()).toEqual(["Dashboard", "Inventar", "Benutzer", "System", "Profil"]);
   });
 });

@@ -13,3 +13,9 @@ Rollen & Rechte, Änderungsprotokoll).
 4. Danach `supabase/tests/e2e_cleanup.sql` ausführen.
 
 Benötigt Playwright mit Chromium.
+
+## Inventar (Phase 2)
+
+- `inventar.e2e.cjs`: Lagerorte, Gerät mit Foto anlegen, Ausleihe, Reservierung mit Konflikt, Rückgabe, Scan per Eingabe, Export, Etiketten, Rechte eines Mitglieds. Erwartet `testfoto.png` in `E2E_OUT`.
+- `kamera.e2e.cjs`: echter Kamera-Scan mit simulierter Kamera. Vorbereitung: QR-Code des Geräts als Video `qr.y4m` in `E2E_OUT` (z. B. mit ffmpeg aus einem PNG), Geräte-ID in `E2E_ITEM_ID`.
+- Fotos lassen sich nicht per SQL löschen: vor `e2e_cleanup.sql` zuerst `fotos-aufraeumen.mjs` ausführen (`URL` und `KEY` = Supabase-URL und Publishable Key).

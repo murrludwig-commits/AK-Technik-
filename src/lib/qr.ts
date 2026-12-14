@@ -1,0 +1,7 @@
+import "server-only";
+import QRCode from "qrcode";
+
+/** QR-Code als SVG-Text (serverseitig erzeugt, keine externen Dienste). */
+export async function qrSvg(text: string, size = 200): Promise<string> {
+  return QRCode.toString(text, { type: "svg", margin: 1, width: size, color: { dark: "#0b1530", light: "#ffffff" } });
+}

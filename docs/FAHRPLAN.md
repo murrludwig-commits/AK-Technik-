@@ -247,4 +247,16 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Unveränderliches Änderungsprotokoll mit Anzeige im Systembereich
 - Tests: 12 Datenbanktests (`supabase/tests/rechte_test.sql`), 28 Unit-Tests, 25 Browser-Prüfungen (`tests/e2e/`)
 
-**Als Nächstes: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).
+✅ **Phase 2 abgeschlossen (14.12.2026):**
+- Geräte mit allen Feldern aus §7.2 inkl. Foto (privater Speicher), 9 Zustände, Stückzahl und Mindestbestand mit Warnung
+- Frei anlegbare Kategorien (12 Standardkategorien) und Lagerorte als Baum (Lager › Regal › Fach)
+- Ausleihen (an Mitglieder oder externe Personen, mit Rückgabedatum und Überfälligkeit), Rückgabe mit Zustand, Reservierungen mit automatischer Konfliktprüfung in der Datenbank
+- Automatische Inventarnummer (INV-00001 …) und zufällige QR-/NFC-Kennung ohne Gerätedaten; QR-Code je Gerät, Etikettenbogen zum Drucken
+- Scannen per Kamera (QR und Barcode, iPhone/iPad/Android/PC), Mehrfachscan, manuelle Eingabe; NFC-Tags lesen und beschreiben (nur Android/Chrome – iPhone unterstützt Web-NFC nicht)
+- Übersicht mit echten Kennzahlen (Anzahl, Wert, ausgeliehen, überfällig, defekt, vermisst, unter Mindestbestand), Suche und Filter, Archiv
+- Verlauf je Gerät, Export als Excel-kompatible CSV-Datei, Druckansicht (PDF über „Drucken“)
+- Tests: Datenbanktests (`supabase/tests/inventar_test.sql`), 40 Unit-Tests, 24 Browser-Prüfungen, Kamera-Scan mit simulierter Kamera
+
+**Noch nicht in Phase 2 (bewusst verschoben):** Excel-Datei im echten .xlsx-Format und KI-Auswertungen (Phase 8/9), Kameraerkennung von Geräten ohne Code (Phase 8, KI-Bildanalyse), Verknüpfung von Reservierungen mit Aufträgen (Phase 3).
+
+**Offen: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).

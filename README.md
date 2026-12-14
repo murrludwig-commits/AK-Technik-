@@ -6,7 +6,7 @@ Digitale Verwaltungs- und Organisationsplattform für den schulischen Arbeitskre
 - [Entwicklungsfahrplan](docs/FAHRPLAN.md) – in welcher Reihenfolge und womit sie gebaut wird
 
 **Technik:** Next.js + Supabase (Web-App / PWA)
-**Status:** Phase 0 und Phase 1a (Anmeldung, Rollen, Rechte, Einladungen) fertig – als Nächstes Phase 1b.
+**Status:** Phase 0, 1a (Anmeldung, Rollen, Rechte, Einladungen) und 2 (Inventar) fertig.
 
 ## Entwicklung
 
