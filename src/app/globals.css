@@ -880,3 +880,51 @@ a.kpi:hover {
   font-size: 26px;
   font-weight: 700;
 }
+
+/* ---------------- Aufträge ---------------- */
+
+.stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stepper li {
+  flex: 1 1 110px;
+  text-align: center;
+  padding: 10px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.stepper li.is-done {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+  border-color: transparent;
+}
+.stepper li.is-current {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  border-color: transparent;
+}
+.form--inline {
+  flex-direction: row;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+.progress > div {
+  height: 8px;
+  background: var(--accent);
+  border-radius: 4px;
+}
