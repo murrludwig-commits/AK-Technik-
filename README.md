@@ -35,6 +35,16 @@ npm run dev                  # http://localhost:3000
 - **Authentication → URL Configuration:** *Site URL* auf die Adresse der App setzen und unter *Redirect URLs* `http://localhost:3000/**` sowie die spätere Web-Adresse eintragen.
 - **E-Mail-Bestätigung:** Der eingebaute E-Mail-Versand von Supabase schickt nur an Mitglieder des Supabase-Teams. Entweder unter *Authentication → Emails → SMTP Settings* einen eigenen E-Mail-Versand einrichten oder unter *Authentication → Sign In / Providers → Email* „Confirm email“ ausschalten. Der Zugang ist ohnehin durch Einladungen und Freigaben geschützt.
 
+## Veröffentlichen (Vercel)
+
+1. Auf [vercel.com](https://vercel.com) mit dem GitHub-Konto anmelden → **Add New… → Project** → dieses Repository importieren.
+2. Framework wird automatisch erkannt (Next.js). Unter **Environment Variables** eintragen:
+   - `NEXT_PUBLIC_SUPABASE_URL` = `https://bbayimkhresnlxmdvxky.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = Wert aus `.env.example`
+3. **Deploy** klicken. Vercel veröffentlicht danach jeden neuen Stand von `main` automatisch.
+4. Die Adresse der App (z. B. `https://ak-technik-center.vercel.app`) im Supabase-Dashboard unter **Authentication → URL Configuration** als *Site URL* und unter *Redirect URLs* (`https://…/**`) eintragen.
+5. E-Mail-Bestätigung regeln (siehe oben), dann `/einrichtung` öffnen und das Owner-Konto anlegen.
+
 ## Datenbank
 
 Migrationen liegen in `supabase/migrations/`, Datenbanktests in `supabase/tests/`. Neue Module werden in `src/lib/modules.ts` eingetragen und erscheinen erst in der Navigation, wenn `available: true` gesetzt ist.
