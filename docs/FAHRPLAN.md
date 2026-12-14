@@ -259,4 +259,11 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 
 **Noch nicht in Phase 2 (bewusst verschoben):** Excel-Datei im echten .xlsx-Format und KI-Auswertungen (Phase 8/9), Kameraerkennung von Geräten ohne Code (Phase 8, KI-Bildanalyse), Verknüpfung von Reservierungen mit Aufträgen (Phase 3).
 
+✅ **„Mein Ausweis“ vorgezogen (14.12.2026, Teil von Phase 7):**
+- Eigener Menüpunkt „Ausweis“ für alle: digitaler Ausweis mit Profilfoto, Name, Rolle, Klasse, Mitgliedsnummer und Gültigkeit (31. Juli des Abschlussjahres bzw. Verlängerung; Owner dauerhaft); Ausweisart nach Rolle
+- Manipulationsgeschützter QR-Code: nur eine zufällige Kennung, 90 Sekunden gültig, erneuert sich jede Minute – Screenshots verfallen; Gültigkeit wird ausschließlich serverseitig geprüft
+- Ausweisprüfung für Owner/Admins (`badges.manage`): Kamera-Scan, Ergebnis gültig/ungültig mit Grund (abgelaufen, gesperrt, beendet …), Foto zum Abgleich, letzter Scan; jeder Scan wird protokolliert
+- Profilfoto-Upload im Profil (privater Speicher, nur der eigene Ordner)
+- Noch offen für Phase 7: Ausweis-Designs, Besucherausweise, Druckversion, Verlust melden, Missbrauchserkennung, Apple Wallet. Echter Screenshot-Schutz ist im Browser technisch nicht möglich (nur mit nativer App).
+
 **Offen: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).

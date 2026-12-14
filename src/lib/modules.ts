@@ -61,6 +61,7 @@ export interface AppModule {
 export const MODULES: readonly AppModule[] = [
   { id: "dashboard", label: "Dashboard", description: "Startseite mit Überblick", href: "/", icon: "dashboard", phase: 0, available: true, primary: true },
   { id: "inventar", label: "Inventar", description: "Geräte, Lager, Ausleihe, Scannen", href: "/inventar", icon: "inventory", phase: 2, available: true, primary: true, permission: "inventory.view" },
+  { id: "ausweise", label: "Ausweis", description: "Digitaler Mitarbeiterausweis und Ausweisprüfung", href: "/ausweis", icon: "badge", phase: 7, available: true, primary: true },
   { id: "benutzer", label: "Benutzer", description: "Benutzer, Rollen, Rechte und Einladungen", href: "/benutzer", icon: "users", phase: 1, available: true, primary: true, permission: "users.view" },
   { id: "system", label: "System", description: "Systemstatus und Protokolle", href: "/system", icon: "shield", phase: 0, available: true, primary: true, permission: "system.view" },
   { id: "profil", label: "Profil", description: "Eigene Daten, Passwort, Abmelden", href: "/profil", icon: "user", phase: 1, available: true, primary: true },
@@ -69,7 +70,6 @@ export const MODULES: readonly AppModule[] = [
   { id: "aufgaben", label: "Aufgaben", description: "Aufgaben und Teams", href: "/aufgaben", icon: "tasks", phase: 4, available: false, primary: true },
   { id: "chat", label: "Chat", description: "Chats und Benachrichtigungen", href: "/chat", icon: "chat", phase: 5, available: false, primary: true },
   { id: "dateien", label: "Dateien", description: "Dateien, Dokumente und Vorlagen", href: "/dateien", icon: "files", phase: 6, available: false, primary: false },
-  { id: "ausweise", label: "Ausweise", description: "Mitarbeiterausweise", href: "/ausweise", icon: "badge", phase: 7, available: false, primary: true },
   { id: "ki", label: "KI", description: "KI-Assistent", href: "/ki", icon: "ai", phase: 8, available: false, primary: true, permission: "ai.use" },
   { id: "statistik", label: "Statistiken", description: "Auswertungen und Berichte", href: "/statistik", icon: "stats", phase: 9, available: false, primary: false, permission: "stats.view" },
   { id: "telefonie", label: "Telefonie", description: "Einzel-, Gruppen- und Videoanrufe", href: "/telefonie", icon: "phone", phase: 11, available: false, primary: false },

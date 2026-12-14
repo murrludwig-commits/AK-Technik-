@@ -1,15 +1,22 @@
+// Entfernt Test-Fotos über die Storage-Schnittstelle (Löschen per SQL ist nicht erlaubt).
+// Aufruf: URL=<Supabase-URL> KEY=<Publishable Key> node tests/e2e/fotos-aufraeumen.mjs
 import { createClient } from "@supabase/supabase-js";
-const sb = createClient(process.env.URL, process.env.KEY, { auth: { persistSession: false } });
-const { error: e1 } = await sb.auth.signInWithPassword({ email: "e2e-admin@test.invalid", password: "Testpasswort123" });
-if (e1) throw e1;
-const { data: items } = await sb.from("items").select("id, photo_path");
-const paths = [];
-for (const it of items ?? []) {
-  const { data: files } = await sb.storage.from("inventory-photos").list(it.id);
-  for (const f of files ?? []) paths.push(`${it.id}/${f.name}`);
+
+async function clean(email, bucket, folders) {
+  const sb = createClient(process.env.URL, process.env.KEY, { auth: { persistSession: false } });
+  const { data: login, error } = await sb.auth.signInWithPassword({ email, password: "Testpasswort123" });
+  if (error) return 0;
+  const paths = [];
+  for (const folder of await folders(sb, login.user.id)) {
+    const { data: files } = await sb.storage.from(bucket).list(folder);
+    for (const f of files ?? []) paths.push(`${folder}/${f.name}`);
+  }
+  if (paths.length) await sb.storage.from(bucket).remove(paths);
+  return paths.length;
 }
-if (paths.length) {
-  const { error } = await sb.storage.from("inventory-photos").remove(paths);
-  if (error) throw error;
+
+let n = await clean("e2e-admin@test.invalid", "inventory-photos", async (sb) => ((await sb.from("items").select("id")).data ?? []).map((i) => i.id));
+for (const who of ["owner", "admin", "mitglied"]) {
+  n += await clean(`e2e-${who}@test.invalid`, "avatars", async (_sb, uid) => [uid]);
 }
-console.log("entfernt:", paths.length);
+console.log("entfernt:", n);

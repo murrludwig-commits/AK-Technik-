@@ -1,5 +1,5 @@
 -- NUR TEST-DATENBANK: entfernt alle Daten der Browser-Tests wieder.
--- Vorher Fotos mit tests/e2e/fotos-aufraeumen.mjs entfernen (Storage erlaubt kein Löschen per SQL).
+-- Vorher Inventar- und Profilfotos mit tests/e2e/fotos-aufraeumen.mjs entfernen (Storage erlaubt kein Löschen per SQL).
 -- Schaltet den Schreibschutz des Protokolls kurz ab – niemals auf Produktivdaten ausführen.
 begin;
 delete from public.items;

@@ -9,6 +9,8 @@ import { requireUser } from "@/lib/auth";
 import { fullName } from "@/lib/types";
 import { MIN_PASSWORD_LENGTH } from "@/lib/validation";
 import { changePassword, updateOwnProfile } from "./actions";
+import { uploadAvatar } from "@/app/ausweis/actions";
+import { avatarUrl } from "@/lib/avatar";
 
 export const metadata: Metadata = { title: "Profil" };
 
@@ -25,6 +27,7 @@ export default function ProfilePage() {
 async function ProfileContent() {
   const user = await requireUser();
   const p = user.profile;
+  const photo = await avatarUrl((p as typeof p & { avatar_path: string | null }).avatar_path);
 
   return (
     <>
@@ -56,6 +59,19 @@ async function ProfileContent() {
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>
             Name, Klasse und Rolle ändern Administratoren bzw. der Owner.
           </p>
+        </section>
+
+        <section className="card" aria-labelledby="h-foto">
+          <h2 id="h-foto" className="card__title">Profilfoto</h2>
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- signierte, kurzlebige Storage-URL
+            <img src={photo} alt="Dein Profilfoto" className="badge-card__photo" />
+          ) : (
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>Noch kein Foto. Es erscheint auf deinem Ausweis.</p>
+          )}
+          <ActionForm action={uploadAvatar} submitLabel="Foto speichern">
+            <Field label="Foto auswählen" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required hint="Gut erkennbares Gesicht, JPG/PNG/WebP, max. 3 MB" />
+          </ActionForm>
         </section>
 
         <section className="card" aria-labelledby="h-kontakt">

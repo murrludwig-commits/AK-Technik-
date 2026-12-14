@@ -38,7 +38,7 @@ function InviteLink({ link }: { link: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    QRCode.toDataURL(link, { margin: 1, width: 240, color: { dark: "#0b1530", light: "#ffffff" } })
+    QRCode.toDataURL(link, { margin: 4, width: 240, color: { dark: "#0b1530", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(null));
   }, [link]);

@@ -37,6 +37,7 @@ export interface Profile {
   area: string | null;
   is_owner: boolean;
   hidden_from_member_list: boolean;
+  avatar_path?: string | null;
   created_at: string;
 }
 
