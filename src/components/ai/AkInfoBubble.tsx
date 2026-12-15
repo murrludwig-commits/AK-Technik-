@@ -100,7 +100,8 @@ export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManage
   }
 
   // Auf der Vollbild-Seite ist der Chat schon offen – keine zweite Blase.
-  if (pathname === "/ki" || pathname.startsWith("/ki/")) return null;
+  // Nicht auf der KI-Seite selbst und nicht im Chatraum (dort liegt unten rechts der Senden-Knopf).
+  if (pathname === "/ki" || pathname.startsWith("/ki/") || /^\/chat\/[0-9a-f-]{36}$/.test(pathname)) return null;
 
   return (
     <>

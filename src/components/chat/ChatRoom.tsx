@@ -283,7 +283,7 @@ export function ChatRoom({
           )}
           <label htmlFor="chat-input" className="sr-only">Nachricht</label>
           <textarea
-            id="chat-input" ref={inputRef} rows={1} maxLength={4000} value={body} placeholder="Nachricht schreiben … (@Name erwähnt jemanden)"
+            id="chat-input" ref={inputRef} rows={1} maxLength={4000} value={body} placeholder="Nachricht … (@ erwähnt)"
             onChange={(e) => { setBody(e.target.value); setCaret(e.target.selectionStart ?? e.target.value.length); }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }}

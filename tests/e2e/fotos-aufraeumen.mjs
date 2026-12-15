@@ -1,4 +1,4 @@
-// Entfernt Test-Fotos über die Storage-Schnittstelle (Löschen per SQL ist nicht erlaubt).
+// Entfernt Test-Fotos und Chat-Dateien über die Storage-Schnittstelle (Löschen per SQL ist nicht erlaubt).
 // Aufruf: URL=<Supabase-URL> KEY=<Publishable Key> node tests/e2e/fotos-aufraeumen.mjs
 import { createClient } from "@supabase/supabase-js";
 
@@ -18,5 +18,9 @@ async function clean(email, bucket, folders) {
 let n = await clean("e2e-admin@test.invalid", "inventory-photos", async (sb) => ((await sb.from("items").select("id")).data ?? []).map((i) => i.id));
 for (const who of ["owner", "admin", "mitglied"]) {
   n += await clean(`e2e-${who}@test.invalid`, "avatars", async (_sb, uid) => [uid]);
+}
+// Chat-Dateien: je Chat der eigene Unterordner
+for (const who of ["owner", "admin", "mitglied"]) {
+  n += await clean(`e2e-${who}@test.invalid`, "chat-files", async (sb, uid) => ((await sb.rpc("chat_list")).data ?? []).map((c) => `${c.id}/${uid}`));
 }
 console.log("entfernt:", n);

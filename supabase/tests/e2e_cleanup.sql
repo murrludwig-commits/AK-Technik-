@@ -2,6 +2,12 @@
 -- Vorher Inventar- und Profilfotos mit tests/e2e/fotos-aufraeumen.mjs entfernen (Storage erlaubt kein Löschen per SQL).
 -- Schaltet den Schreibschutz des Protokolls kurz ab – niemals auf Produktivdaten ausführen.
 begin;
+delete from public.notifications where true;
+delete from public.notification_settings where true;
+delete from public.messages where true;
+delete from public.conversation_members where true;
+delete from public.conversations where kind <> 'zentral';
+update public.conversations set last_message_at = null where kind = 'zentral';
 delete from public.tasks;
 delete from public.teams;
 delete from public.ai_actions;

@@ -1770,10 +1770,26 @@ a.kpi:hover {
 }
 .chat__row textarea {
   flex: 1;
+  min-width: 0;
+  border-radius: 22px;
+  border: 1px solid #24365f;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  padding: 11px 16px;
   resize: none;
   min-height: 44px;
   max-height: 160px;
   field-sizing: content;
+}
+.chat__row .btn {
+  border-radius: 22px;
+  min-height: 44px;
+}
+.chat__row textarea:focus-visible {
+  border-color: var(--accent);
+  outline: none;
 }
 .chat__icon {
   min-width: 44px;
