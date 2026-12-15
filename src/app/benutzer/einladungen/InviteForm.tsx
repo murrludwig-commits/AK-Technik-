@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { readableMask } from "@/lib/qr-mask";
 import { ActionForm } from "@/components/form/ActionForm";
 import { Field, SelectField } from "@/components/form/Field";
 import type { ActionResult } from "@/lib/action-result";
@@ -38,7 +39,7 @@ function InviteLink({ link }: { link: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    QRCode.toDataURL(link, { margin: 4, width: 240, color: { dark: "#0b1530", light: "#ffffff" } })
+    QRCode.toDataURL(link, { margin: 4, width: 240, errorCorrectionLevel: "M", maskPattern: readableMask(link, "M"), color: { dark: "#0b1530", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(null));
   }, [link]);

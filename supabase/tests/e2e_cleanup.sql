@@ -2,6 +2,10 @@
 -- Vorher alle Dateien (Fotos, Chat-Dateien, Wissensablage) mit tests/e2e/fotos-aufraeumen.mjs entfernen (Storage erlaubt kein Löschen per SQL).
 -- Schaltet den Schreibschutz des Protokolls kurz ab – niemals auf Produktivdaten ausführen.
 begin;
+delete from public.badge_tokens where true;
+delete from public.badge_scans where true;
+delete from public.badge_cards where true;
+update public.badge_design set title = 'AK Technik', subtitle = '', logo_path = null, colors = '{"owner":"#f5b301","admin":"#22d3ee","mitarbeiter":"#38bdf8","mitglied":"#22d3ee","ehemalig":"#94a3b8","besucher":"#a78bfa"}' where id;
 delete from public.templates where true;
 delete from public.template_types where label not in ('Auftragsvorlage', 'Veranstaltungsformular', 'Checkliste', 'Wartungsvorlage', 'Reparaturvorlage', 'Protokollvorlage', 'Nachrichtenvorlage');
 delete from public.files where true;
@@ -38,4 +42,5 @@ alter sequence public.member_number_seq restart with 1;
 alter sequence public.inventory_number_seq restart with 1;
 alter sequence public.order_number_seq restart with 1;
 alter sequence public.task_number_seq restart with 1;
+alter sequence public.badge_card_seq restart with 1;
 commit;

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { badgeCheckPath } from "@/lib/badge";
+import { readableMask } from "@/lib/qr-mask";
 import { issueBadgeToken, issueVisitorToken } from "./actions";
 
 /**
@@ -24,7 +25,7 @@ export function BadgeQr({ visitorLink }: { visitorLink?: string } = {}) {
     }
     setError("");
     const url = `${window.location.origin}${badgeCheckPath(r.token)}`;
-    setQr(await QRCode.toDataURL(url, { margin: 4, width: 280, errorCorrectionLevel: "M", color: { dark: "#0b1530", light: "#ffffff" } }));
+    setQr(await QRCode.toDataURL(url, { margin: 4, width: 280, errorCorrectionLevel: "M", maskPattern: readableMask(url, "M"), color: { dark: "#0b1530", light: "#ffffff" } }));
     setExpiresAt(Date.parse(r.expiresAt));
   }, [visitorLink]);
 

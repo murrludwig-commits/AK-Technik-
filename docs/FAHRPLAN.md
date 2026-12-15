@@ -322,4 +322,16 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Tests: Datenbanktests (`supabase/tests/vorlagen_test.sql`), 176 Unit-Tests, 34 Browser-Prüfungen (`tests/e2e/vorlagen.e2e.cjs`)
 - Später: Vorlagen per KI erstellen/verbessern (§9.5, braucht KI-Schlüssel), Excel-Export, Ausweisvorlagen (Phase 7)
 
+✅ **Phase 7 abgeschlossen (15.12.2026): Mitarbeiterausweise**
+- Karten mit Kartennummer (K-00001 …), automatisch für aktive Mitglieder; Admins sperren (mit Grund), geben frei, stellen neu aus (alte Karte sofort ungültig)
+- Mitglieder melden Verlust selbst → sofort gesperrt, Verwalter informiert
+- Gedruckte Karten (Scheckkarte 85,6 × 54 mm) mit festem Karten-Code, Karte als PNG in Druckqualität
+- Besucherausweise: Admin stellt aus (Name, Firma, Zweck, max. 31 Tage), Link ohne Anmeldung mit wechselndem Code, druckbar
+- Prüfen per App-Code, gedruckter Karte, Besucher-Link oder Nummer (K-… / AKT-…); zeigt Kontakt (nur wenn freigegeben) und Berechtigungen
+- Missbrauchserkennung: gesperrte/verlorene/alte Karte vorgezeigt oder 3 ungültige Scans in 10 Min. → Warnung an die anderen Verwalter
+- Scanprotokoll mit Filter und CSV-Export; Design: Titel, Untertitel, Logo, Farbe je Rolle; Live-Siegel + Schimmer als Screenshot-Schutz
+- **QR-Lesbarkeit:** Jeder erzeugte QR-Code (Ausweis, Karte, Inventar, Dateien, Einladung) wird vorab mit der Scanner-Bibliothek geprüft; bei Bedarf wird ein anderes Maskenmuster gewählt (vorher ~10 % unlesbar, jetzt 0 von 150)
+- Tests: `supabase/tests/ausweise_test.sql`, 182 Unit-Tests, 38 Browser-Prüfungen (`tests/e2e/ausweise-verwaltung.e2e.cjs`) inkl. Kamera-Scan
+- Nicht möglich ohne Konto: Apple Wallet (braucht kostenpflichtiges Apple-Entwicklerkonto mit Zertifikat)
+
 **Offen: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).

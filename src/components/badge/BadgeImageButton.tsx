@@ -3,6 +3,7 @@
 import { useState } from "react";
 import QRCode from "qrcode";
 import { textOn } from "@/lib/badge";
+import { readableMask } from "@/lib/qr-mask";
 
 export interface BadgeImageData {
   fileName: string;
@@ -85,7 +86,7 @@ export function BadgeImageButton({ data }: { data: BadgeImageData }) {
       ctx.font = "28px sans-serif";
       data.lines.forEach((l, i) => ctx.fillText(l, 320, 320 + i * 42));
 
-      const qr = await loadImage(await QRCode.toDataURL(data.qrText, { margin: 2, width: 260, errorCorrectionLevel: "M" }));
+      const qr = await loadImage(await QRCode.toDataURL(data.qrText, { margin: 2, width: 260, errorCorrectionLevel: "M", maskPattern: readableMask(data.qrText, "M") }));
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(W - 300, H - 300, 270, 270);
       ctx.drawImage(qr, W - 295, H - 295, 260, 260);

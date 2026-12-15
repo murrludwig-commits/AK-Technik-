@@ -29,4 +29,14 @@ n += await clean("e2e-owner@test.invalid", "knowledge", async (sb) => ((await sb
 for (const who of ["owner", "admin", "mitglied"]) {
   n += await clean(`e2e-${who}@test.invalid`, "files", async (sb) => ((await sb.storage.from("files").list("", { limit: 1000 })).data ?? []).map((f) => f.name));
 }
+// Ausweis-Logos (liegen direkt im Bucket „branding“, löschen dürfen Ausweis-Verwalter)
+{
+  const sb = createClient(process.env.URL, process.env.KEY, { auth: { persistSession: false } });
+  const { error } = await sb.auth.signInWithPassword({ email: "e2e-admin@test.invalid", password: "Testpasswort123" });
+  if (!error) {
+    const names = ((await sb.storage.from("branding").list("", { limit: 1000 })).data ?? []).map((f) => f.name);
+    if (names.length) await sb.storage.from("branding").remove(names);
+    n += names.length;
+  }
+}
 console.log("entfernt:", n);
