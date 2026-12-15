@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { can, requireUser } from "@/lib/auth";
 import { plannedModules } from "@/lib/modules";
+import { greeting } from "@/lib/time";
 import { createClient } from "@/lib/supabase/server";
 
 export default function DashboardPage() {
@@ -15,10 +16,6 @@ export default function DashboardPage() {
   );
 }
 
-function greeting(now = new Date()): string {
-  const h = Number(new Intl.DateTimeFormat("de-DE", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Berlin" }).format(now));
-  return h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend";
-}
 
 async function Dashboard() {
   const user = await requireUser();

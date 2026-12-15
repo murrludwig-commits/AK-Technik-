@@ -68,3 +68,14 @@ export function addDays(day: string, n: number): string {
 export function weekdayMonday(day: string): number {
   return (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
 }
+
+/** Stunde (0–23) in deutscher Zeit. */
+export function berlinHour(date: Date): number {
+  return Number(parts(date).hour);
+}
+
+/** Tageszeitabhängige Begrüßung. */
+export function greeting(date: Date = new Date()): string {
+  const h = berlinHour(date);
+  return h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend";
+}

@@ -54,3 +54,16 @@ describe("Aufträge und Export", () => {
     expect(icsEscape("Aula, Bühne; Zeile\n2")).toBe("Aula\\, Bühne\; Zeile\\n2");
   });
 });
+
+import { berlinHour, greeting } from "@/lib/time";
+
+describe("Begrüßung", () => {
+  it("05:40 deutscher Zeit ist Morgen (Winter: 04:40 UTC)", () => {
+    expect(berlinHour(new Date("2026-12-15T04:40:00Z"))).toBe(5);
+    expect(greeting(new Date("2026-12-15T04:40:00Z"))).toBe("Guten Morgen");
+  });
+  it("Nachmittag und Abend", () => {
+    expect(greeting(new Date("2026-12-15T13:00:00Z"))).toBe("Guten Tag");
+    expect(greeting(new Date("2026-12-15T19:30:00Z"))).toBe("Guten Abend");
+  });
+});

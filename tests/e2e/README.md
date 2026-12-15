@@ -27,3 +27,7 @@ Benötigt Playwright mit Chromium.
 ## Aufträge und Kalender (Phase 3)
 
 - `auftraege-kalender.e2e.cjs`: Auftrag mit Aufbau/Abbau anlegen, Team, Gerät reservieren, Checkliste, Status, Konflikte, Kalenderansichten, eigene und ganztägige Termine, iCal-Export, Zusage und Abhaken durch ein Mitglied. Erwartet mindestens ein Gerät im Inventar.
+
+## AK Info (KI)
+
+- `ak-info.e2e.cjs`: Sprechblase (antippen, gedrückt halten zum Verschieben, Position bleibt), Chat, Restanzahl, Fehleranzeige, Owner-Einstellungen, Tageslimit-Warnung, Ein-Personen-Sperre. Läuft mit `GEMINI_API_KEY=platzhalter` (prüft dann die Fehleranzeige).

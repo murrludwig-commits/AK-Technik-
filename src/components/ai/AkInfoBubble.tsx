@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { releaseAiLock } from "@/app/ki/actions";
 import type { AiStatus } from "@/lib/ai/types";
 import { AkInfoChat } from "./AkInfoChat";
@@ -13,6 +14,7 @@ const STORE = "akinfo-position";
  * Antippen öffnet den Chat; Finger/Maustaste gedrückt halten → verschieben (entlang des Rands).
  */
 export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManager: boolean }) {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [bottom, setBottom] = useState(112);
   const [dragging, setDragging] = useState(false);
@@ -30,7 +32,11 @@ export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManage
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      void releaseAiLock();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
@@ -93,8 +99,12 @@ export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManage
     }
   }
 
+  // Auf der Vollbild-Seite ist der Chat schon offen – keine zweite Blase.
+  if (pathname === "/ki" || pathname.startsWith("/ki/")) return null;
+
   return (
     <>
+      {!open && (
       <button
         type="button"
         className={`ak-bubble${dragging ? " is-dragging" : ""}${open ? " is-open" : ""}`}
@@ -122,6 +132,7 @@ export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManage
           <circle cx="38" cy="27" r="2.2" fill="#04212f" />
         </svg>
       </button>
+      )}
 
       {open && (
         <div className="ak-panel" id="ak-info-panel" role="dialog" aria-modal="false" aria-label={status.name}>
