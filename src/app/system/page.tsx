@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { DatabaseStatus, DatabaseStatusFallback } from "@/components/DatabaseStatus";
 import { NoAccess } from "@/components/NoAccess";
@@ -63,6 +64,7 @@ async function SystemContent() {
         </section>
         <section className="card" aria-labelledby="h-app">
           <h2 id="h-app" className="card__title">Anwendung</h2>
+          {can(user, "ai.manage") && <Link href="/ki/einstellungen" className="btn" style={{ alignSelf: "flex-start" }}>KI-Einstellungen (AK Info)</Link>}
           <dl className="dl">
             <div><dt>App-Version</dt><dd>{pkg.version}</dd></div>
             <div><dt>Verfügbare Module</dt><dd>{available} von {MODULES.length}</dd></div>

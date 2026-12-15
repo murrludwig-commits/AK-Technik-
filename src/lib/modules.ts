@@ -70,7 +70,7 @@ export const MODULES: readonly AppModule[] = [
   { id: "aufgaben", label: "Aufgaben", description: "Aufgaben und Teams", href: "/aufgaben", icon: "tasks", phase: 4, available: false, primary: true },
   { id: "chat", label: "Chat", description: "Chats und Benachrichtigungen", href: "/chat", icon: "chat", phase: 5, available: false, primary: true },
   { id: "dateien", label: "Dateien", description: "Dateien, Dokumente und Vorlagen", href: "/dateien", icon: "files", phase: 6, available: false, primary: false },
-  { id: "ki", label: "KI", description: "KI-Assistent", href: "/ki", icon: "ai", phase: 8, available: false, primary: true, permission: "ai.use" },
+  { id: "ki", label: "AK Info", description: "KI-Assistent (Sprechblase rechts unten)", href: "/ki", icon: "ai", phase: 8, available: true, primary: false, permission: "ai.use" },
   { id: "statistik", label: "Statistiken", description: "Auswertungen und Berichte", href: "/statistik", icon: "stats", phase: 9, available: false, primary: false, permission: "stats.view" },
   { id: "telefonie", label: "Telefonie", description: "Einzel-, Gruppen- und Videoanrufe", href: "/telefonie", icon: "phone", phase: 11, available: false, primary: false },
 ] as const;
