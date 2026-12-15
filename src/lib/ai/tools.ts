@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { can, type CurrentUser } from "@/lib/auth";
 import { CALENDARS } from "@/lib/calendar";
 import { CONDITIONS, conditionLabel, isCondition } from "@/lib/inventory";
-import { statusLabel } from "@/lib/orders";
+import { PRIORITIES, statusLabel } from "@/lib/orders";
+import { TASK_DONE, taskStatusLabel } from "@/lib/tasks";
 import { berlinLocalToIso, isoToBerlinLocal } from "@/lib/time";
 import type { FunctionDeclaration } from "./gemini";
 
@@ -390,7 +391,88 @@ const zustandAendern: WriteTool = {
   },
 };
 
-export const TOOLS: Tool[] = [inventarSuchen, inventarUebersicht, geraetVerfuegbarkeit, auftraegeAuflisten, auftragDetails, termineAuflisten, auftragAnlegen, geraetReservieren, terminAnlegen, checklistenpunkt, zustandAendern];
+
+const aufgabenAuflisten: ReadTool = {
+  kind: "read",
+  permission: "tasks.view",
+  decl: {
+    name: "aufgaben_auflisten",
+    description: "Listet offene Aufgaben (Standard: die des Benutzers). Auch überfällige oder für Freiwillige offene Aufgaben.",
+    parameters: {
+      type: "object",
+      properties: {
+        auswahl: { type: "string", enum: ["meine", "alle", "freiwillig", "ueberfaellig"], description: "Standard: meine" },
+      },
+    },
+  },
+  async run(args, { supabase, user }) {
+    const { data, error } = await supabase.from("tasks")
+      .select("task_number, title, status, priority, due_at, progress, open_for_volunteers, responsible_id, task_assignees(user_id)")
+      .not("status", "in", `(${TASK_DONE.join(",")})`).order("due_at", { ascending: true, nullsFirst: false }).limit(100);
+    if (error) return { fehler: error.message };
+    const now = new Date().toISOString();
+    const auswahl = str(args.auswahl) || "meine";
+    let rows = data ?? [];
+    const mine = (t: (typeof rows)[number]) => t.responsible_id === user.id || (t.task_assignees as { user_id: string }[]).some((a) => a.user_id === user.id);
+    if (auswahl === "meine") rows = rows.filter(mine);
+    if (auswahl === "freiwillig") rows = rows.filter((t) => t.open_for_volunteers && !mine(t));
+    if (auswahl === "ueberfaellig") rows = rows.filter((t) => t.due_at && t.due_at < now);
+    return {
+      anzahl: rows.length,
+      aufgaben: rows.slice(0, 30).map((t) => ({ nummer: t.task_number, titel: t.title, status: taskStatusLabel(t.status), prioritaet: t.priority, frist: t.due_at ? when(t.due_at) : null, fortschritt: `${t.progress} %`, ueberfaellig: Boolean(t.due_at && t.due_at < now) })),
+    };
+  },
+};
+
+const aufgabeAnlegen: WriteTool = {
+  kind: "write",
+  permission: "tasks.manage",
+  decl: {
+    name: "aufgabe_anlegen",
+    description: "Schlägt vor, eine Aufgabe anzulegen (optional zu einem Auftrag, optional für Freiwillige offen). Erst nach Bestätigung.",
+    parameters: {
+      type: "object",
+      properties: {
+        titel: { type: "string" },
+        beschreibung: { type: "string" },
+        frist: { type: "string", description: "Optional, deutsche Zeit JJJJ-MM-TTTHH:MM" },
+        prioritaet: { type: "string", enum: PRIORITIES.map((p) => p.key) },
+        auftragsnummer: { type: "string", description: "Optional, z. B. A-00012" },
+        fuer_freiwillige: { type: "boolean" },
+      },
+      required: ["titel"],
+    },
+  },
+  async prepare(args, { supabase }) {
+    const titel = str(args.titel, 120);
+    if (titel.length < 2) return { ok: false, error: "Titel fehlt" };
+    const frist = str(args.frist) ? localToIso(args.frist) : "";
+    if (frist === null) return { ok: false, error: "Ungültige Frist" };
+    const prio = PRIORITIES.some((p) => p.key === str(args.prioritaet)) ? str(args.prioritaet) : "mittel";
+    let order: { id: string; order_number: string; title: string } | null = null;
+    if (str(args.auftragsnummer)) {
+      order = await orderByNumber(supabase, args.auftragsnummer);
+      if (!order) return { ok: false, error: "Auftrag nicht gefunden" };
+    }
+    const frei = args.fuer_freiwillige === true;
+    return {
+      ok: true,
+      args: { titel, beschreibung: str(args.beschreibung, 2000), frist, prio, order_id: order?.id ?? "", frei },
+      summary: `Aufgabe „${titel}“${frist ? `, Frist ${when(frist)}` : ""}${order ? `, zu ${order.order_number} ${order.title}` : ""}${frei ? ", offen für Freiwillige" : ""}`,
+    };
+  },
+  async execute(a, { supabase }) {
+    const { data, error } = await supabase.rpc("save_task", {
+      p_id: null,
+      p: { title: a.titel, description: a.beschreibung, type_id: "", priority: a.prio, due_at: a.frist, order_id: a.order_id, team_id: "", responsible_id: "", open_for_volunteers: a.frei, max_volunteers: "", needs_approval: false, recurrence: "keine" },
+      p_assignees: [],
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, message: "Aufgabe angelegt.", link: `/aufgaben/${data as string}` };
+  },
+};
+
+export const TOOLS: Tool[] = [inventarSuchen, inventarUebersicht, geraetVerfuegbarkeit, auftraegeAuflisten, auftragDetails, termineAuflisten, auftragAnlegen, geraetReservieren, terminAnlegen, checklistenpunkt, zustandAendern, aufgabenAuflisten, aufgabeAnlegen];
 
 /** Nur Werkzeuge, die der Benutzer überhaupt nutzen darf, werden der KI angeboten. */
 export function toolsFor(user: CurrentUser): Tool[] {

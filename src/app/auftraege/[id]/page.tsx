@@ -10,7 +10,8 @@ import { Field, SelectField } from "@/components/form/Field";
 import { ConditionBadge } from "@/components/inventory/ConditionBadge";
 import { PriorityChip, StatusChip } from "@/components/orders/Badges";
 import { can, requireUser } from "@/lib/auth";
-import { CLOSED_STATUS, ORDER_FLOW, ORDER_STATUS, nextStatus, statusLabel } from "@/lib/orders";
+import { CLOSED_STATUS, ORDER_FLOW, ORDER_STATUS, TONE_CLASS, nextStatus, statusLabel } from "@/lib/orders";
+import { taskStatusLabel, taskStatusTone } from "@/lib/tasks";
 import { createClient } from "@/lib/supabase/server";
 import { fullName } from "@/lib/types";
 import {
@@ -315,6 +316,12 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
         </section>
       </div>
 
+      {(can(user, "tasks.view") || can(user, "tasks.manage")) && (
+        <Suspense fallback={null}>
+          <OrderTasks orderId={order.id} canCreate={can(user, "tasks.manage")} />
+        </Suspense>
+      )}
+
       {(edit || order.report || order.problems) && (
         <section className="card" aria-labelledby="h-abschluss">
           <h2 id="h-abschluss" className="card__title">Abschluss</h2>
@@ -362,5 +369,29 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
         </ul>
       </section>
     </>
+  );
+}
+
+/** Aufgaben, die zu diesem Auftrag gehören (Phase 4). */
+async function OrderTasks({ orderId, canCreate }: { orderId: string; canCreate: boolean }) {
+  const supabase = await createClient();
+  const { data: tasks } = await supabase.from("tasks").select("id, task_number, title, status, progress").eq("order_id", orderId).order("task_number");
+  return (
+    <section className="card" aria-labelledby="h-aufgaben">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <h2 id="h-aufgaben" className="card__title">Aufgaben</h2>
+        {canCreate && <Link className="btn no-print" href={`/aufgaben/neu?auftrag=${orderId}`}>+ Aufgabe</Link>}
+      </div>
+      {(tasks ?? []).length === 0 ? <p className="muted">Keine Aufgaben zu diesem Auftrag.</p> : (
+        <ul className="list">
+          {(tasks ?? []).map((t) => (
+            <li key={t.id} className="list__row">
+              <Link href={`/aufgaben/${t.id}`}>{t.title}</Link>
+              <span className={`chip ${TONE_CLASS[taskStatusTone(t.status)]}`}>{taskStatusLabel(t.status)}{t.progress > 0 && t.status !== "erledigt" ? ` · ${t.progress} %` : ""}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

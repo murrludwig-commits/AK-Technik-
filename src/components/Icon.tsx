@@ -1,6 +1,6 @@
 import type { IconName } from "@/lib/modules";
 
-const PATHS: Record<IconName | "bolt" | "check" | "alert" | "x", React.ReactNode> = {
+const PATHS: Record<IconName | "bolt" | "check" | "alert" | "x" | "more", React.ReactNode> = {
   dashboard: (
     <>
       <rect x="3" y="3" width="7" height="9" rx="1.5" />
@@ -86,6 +86,13 @@ const PATHS: Record<IconName | "bolt" | "check" | "alert" | "x", React.ReactNode
     </>
   ),
   x: <path d="M18 6 6 18M6 6l12 12" />,
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.6" />
+      <circle cx="12" cy="12" r="1.6" />
+      <circle cx="19" cy="12" r="1.6" />
+    </>
+  ),
 };
 
 export type AnyIcon = keyof typeof PATHS;

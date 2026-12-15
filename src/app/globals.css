@@ -1422,3 +1422,110 @@ a.kpi:hover {
     display: none !important;
   }
 }
+
+/* ---------------- Aufgaben ---------------- */
+
+.kanban {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  align-items: flex-start;
+  padding-bottom: 6px;
+}
+.kanban__col {
+  flex: 1 0 240px;
+  max-width: 340px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kanban__head {
+  margin: 0;
+  font-size: 14px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+}
+.task-card {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.task-card.is-overdue {
+  border-color: var(--error-fg);
+}
+.task-card__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+/* ---------------- Mehr-Menü der unteren Navigation (nur Handys) ---------------- */
+
+.bottom-nav__more {
+  display: none;
+}
+.bottom-nav__more .bottom-nav__link {
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+.bottom-nav__more .bottom-nav__link[data-active],
+.bottom-nav__more .bottom-nav__link[aria-expanded="true"] {
+  background: var(--surface-raised);
+  color: var(--accent);
+  font-weight: 600;
+}
+.bottom-nav__sheet {
+  position: fixed;
+  right: 10px;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  z-index: 30;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  min-width: 190px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+.bottom-nav__sheet-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 15px;
+}
+.bottom-nav__sheet-link:hover,
+.bottom-nav__sheet-link[aria-current="page"] {
+  background: var(--surface);
+  color: var(--accent);
+}
+@media (max-width: 600px) {
+  .bottom-nav--overflow .bottom-nav__extra {
+    display: none;
+  }
+  .bottom-nav--overflow .bottom-nav__more {
+    display: block;
+  }
+}
+/* Geöffnetes Mehr-Menü liegt über der AK-Info-Sprechblase. */
+.bottom-nav--open {
+  z-index: 45;
+}

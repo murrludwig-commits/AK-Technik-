@@ -1,6 +1,6 @@
 # AK Technik Center – Entwicklungsfahrplan
 
-**Stand:** 14.12.2026 · **Grundlage:** [`MASTERKONZEPT.md`](./MASTERKONZEPT.md) (Version 1.0) · **Design:** Design-Entwurf „AK Technik Center – Design-Entwurf“ (17 Bildschirme, Navigation auf allen Geräten unten)
+**Stand:** 15.12.2026 · **Grundlage:** [`MASTERKONZEPT.md`](./MASTERKONZEPT.md) (Version 1.0) · **Design:** Design-Entwurf „AK Technik Center – Design-Entwurf“ (17 Bildschirme, Navigation auf allen Geräten unten)
 
 Dieser Fahrplan beschreibt, **in welcher Reihenfolge** das AK Technik Center gebaut wird, **wie** es technisch aufgebaut ist und **was** am Ende jeder Phase wirklich funktionieren muss. Er ist ein Arbeitsdokument und wird nach jeder Phase aktualisiert.
 
@@ -278,5 +278,17 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Später: wiederkehrende Termine, Jahresansicht, Erinnerungen (Phase 5), Dateien/Fotos/Unterschriften am Auftrag (Phase 6)
 
 🔄 **Änderung der Reihenfolge (14.12.2026):** Auf Wunsch wird **Phase 8 (KI-Assistent „AK Info“) vorgezogen** – direkt nach Phase 3. Anbieter: **Google Gemini**. Festlegungen: schwebende Sprechblase am rechten Rand (gedrückt halten = verschieben, antippen = Chat mit Mikrofon); immer nur eine Person gleichzeitig; Tageslimit 10 Anfragen pro Benutzer, Administratoren und Owner unbegrenzt; Warnung bei erreichtem Limit oder erschöpftem Google-Kontingent.
+
+✅ **Phase 4 abgeschlossen (15.12.2026):**
+- Eigene Aufgabentypen (8 Standardtypen), Aufgaben mit Priorität, Frist, Beschreibung, Auftragsbezug und Wiederholung (wöchentlich/monatlich – die nächste Aufgabe entsteht beim Erledigen)
+- Zuweisung an mehrere Personen und Teams, Verantwortliche/r mit Abnahme, „Offen für Freiwillige“ mit Höchstzahl, Übergabe und Vertretung
+- 8 Status laut §16.4, Fortschritt (auch automatisch über die Checkliste), Kommentare, Zeiterfassung, vollständiger Verlauf
+- Kanban- und Listenansicht, Filter (meine, Freiwillige, überfällig, alle, erledigt), Suche, Hinweis auf überfällige Aufgaben, CSV-Export
+- Teams mit Teamleitung; Aufgaben auf der Auftragsseite; Karte „Meine Aufgaben“ auf dem Dashboard
+- AK Info kann Aufgaben auflisten und (nach Bestätigung) anlegen
+- Handy: bei mehr als fünf Menüpunkten sammelt „Mehr“ die übrigen Bereiche
+- Neues Recht: tasks.view (alle Mitglieder), tasks.manage zum Anlegen und Verwalten
+- Tests: Datenbanktests (`supabase/tests/aufgaben_test.sql`), 74 Unit-Tests, 27 Browser-Prüfungen
+- Später: Dateianhänge/Fotos (Phase 6), Erinnerungen per Benachrichtigung (Phase 5), Kalenderansicht der Aufgaben, Aufgaben aus Vorlagen (Phase 6), Aufgabenstatistiken (Phase 9)
 
 **Offen: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).

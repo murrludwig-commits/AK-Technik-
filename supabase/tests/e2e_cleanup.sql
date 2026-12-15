@@ -2,6 +2,16 @@
 -- Vorher Inventar- und Profilfotos mit tests/e2e/fotos-aufraeumen.mjs entfernen (Storage erlaubt kein Löschen per SQL).
 -- Schaltet den Schreibschutz des Protokolls kurz ab – niemals auf Produktivdaten ausführen.
 begin;
+delete from public.tasks;
+delete from public.teams;
+delete from public.ai_actions;
+delete from public.ai_messages;
+delete from public.ai_conversations;
+delete from public.ai_usage;
+delete from public.ai_user_limits;
+update public.ai_lock set holder = null, expires_at = null where id;
+delete from public.orders;
+delete from public.events;
 delete from public.items;
 delete from public.locations;
 delete from public.invitations;
@@ -11,4 +21,6 @@ delete from public.audit_log;
 alter table public.audit_log enable trigger audit_log_immutable;
 alter sequence public.member_number_seq restart with 1;
 alter sequence public.inventory_number_seq restart with 1;
+alter sequence public.order_number_seq restart with 1;
+alter sequence public.task_number_seq restart with 1;
 commit;

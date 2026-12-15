@@ -24,6 +24,6 @@ describe("BottomNav", () => {
 
   it("zeigt dem Owner alles, auch ohne einzelne Rechte", () => {
     render(<BottomNav permissions={[]} isOwner />);
-    expect(links()).toEqual(["Dashboard", "Inventar", "Aufträge", "Kalender", "Ausweis", "Benutzer", "System", "Profil"]);
+    expect(links()).toEqual(["Dashboard", "Inventar", "Aufträge", "Kalender", "Aufgaben", "Ausweis", "Benutzer", "System", "Profil"]);
   });
 });

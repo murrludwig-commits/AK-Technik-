@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { can, requireUser } from "@/lib/auth";
 import { plannedModules } from "@/lib/modules";
+import { TASK_DONE, isOverdue } from "@/lib/tasks";
 import { greeting } from "@/lib/time";
 import { createClient } from "@/lib/supabase/server";
 
@@ -46,6 +47,12 @@ async function Dashboard() {
         {can(user, "users.manage") && (
           <Suspense fallback={null}>
             <PendingCard />
+          </Suspense>
+        )}
+
+        {(can(user, "tasks.view") || can(user, "tasks.manage")) && (
+          <Suspense fallback={null}>
+            <MyTasksCard userId={user.id} />
           </Suspense>
         )}
 
@@ -100,6 +107,43 @@ async function PendingCard() {
       <Link href="/benutzer?status=pending" className="btn btn--primary" style={{ alignSelf: "flex-start" }}>
         Jetzt prüfen
       </Link>
+    </section>
+  );
+}
+
+function nowMs(): number {
+  return Date.now();
+}
+
+const dueFmt = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+
+/** Die nächsten offenen Aufgaben, die mir zugewiesen sind (echte Daten). */
+async function MyTasksCard({ userId }: { userId: string }) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("tasks")
+    .select("id, title, status, due_at, task_assignees!inner(user_id)")
+    .eq("task_assignees.user_id", userId)
+    .not("status", "in", `(${TASK_DONE.join(",")})`)
+    .order("due_at", { ascending: true, nullsFirst: false })
+    .limit(5);
+  const tasks = data ?? [];
+  const now = nowMs();
+  return (
+    <section className="card" aria-labelledby="h-meine-aufgaben">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <h2 id="h-meine-aufgaben" className="card__title">Meine Aufgaben</h2>
+        <Link href="/aufgaben" style={{ fontSize: 14 }}>Alle</Link>
+      </div>
+      {tasks.length === 0 ? <p className="muted" style={{ margin: 0 }}>Dir sind gerade keine offenen Aufgaben zugewiesen.</p> : (
+        <ul className="list">
+          {tasks.map((t) => (
+            <li key={t.id} className="list__row">
+              <Link href={`/aufgaben/${t.id}`}>{t.title}</Link>
+              {t.due_at && <span className={`chip ${isOverdue(t, now) ? "chip--error" : "chip--neutral"}`}>{dueFmt.format(new Date(t.due_at))}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
