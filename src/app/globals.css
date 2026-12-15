@@ -2571,3 +2571,12 @@ a.kpi:hover {
     animation: none;
   }
 }
+
+/* ---------------- AK Info: eigener Schlüssel ---------------- */
+.ai-keypanel {
+  display: grid;
+  gap: 6px;
+}
+.ai-keypanel input[type="password"] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

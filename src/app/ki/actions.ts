@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { can, getCurrentUser, type CurrentUser } from "@/lib/auth";
 import type { GeminiContent, GeminiPart } from "@/lib/ai/gemini";
 import { generateWith, isValidModel, providerInfo } from "@/lib/ai/providers";
-import { runCommand } from "@/lib/commands/engine";
+import { EXAMPLES, appContext, runCommand } from "@/lib/commands/engine";
 import { isProvider, type ProviderKey } from "@/lib/ai/provider-info";
 import { findTool, systemPrompt, toolsFor } from "@/lib/ai/tools";
 import { NOTE_PREFIX, classifyAiError, type AiStatus, type AskResult, type ChatMessage, type ChatProposal } from "@/lib/ai/types";
@@ -113,7 +113,8 @@ export async function askAkInfo(form: FormData): Promise<AskResult> {
   const { data: modeInfo } = await supabase.rpc("ai_mode");
   const mi = modeInfo as { mode: string; enabled: boolean } | null;
   if (mi && !mi.enabled) return { ...empty, conversationId, error: "AK Info ist derzeit ausgeschaltet.", errorKind: "off" };
-  if (mi?.mode === "befehle") return askCommandMode(user, question, conversationId, Boolean(attachment));
+  // Betriebsart „geraet“: die KI läuft im Browser mit dem eigenen Schlüssel; hier nur die festen Befehle
+  if (mi?.mode === "befehle" || mi?.mode === "geraet") return askCommandMode(user, question, conversationId, Boolean(attachment));
   const { data: begin, error: beginError } = await supabase.rpc("ai_begin_request");
   if (beginError) {
     const { data: st } = await supabase.rpc("ai_status");
@@ -289,13 +290,17 @@ export async function forceReleaseLock(): Promise<ActionResult> {
 }
 
 /** Befehlsmodus (ohne KI-Schlüssel): feste Befehle, kein Tageslimit und keine Sperre nötig. */
-async function askCommandMode(user: CurrentUser, question: string, conversationId: string | null, hadAttachment: boolean): Promise<AskResult> {
+async function askCommandMode(user: CurrentUser, question: string, conversationId: string | null, hadAttachment: boolean, opts: { saveUser?: boolean; note?: string } = {}): Promise<AskResult> {
   const supabase = await createClient();
-  const { data: convId, error: saveErr } = await supabase.rpc("ai_save_message", { p_conversation: conversationId, p_role: "user", p_content: [{ text: question }], p_display: question });
-  if (saveErr) return { ok: false, conversationId, messages: [], proposals: [], error: friendlyError(saveErr.message), errorKind: "other" };
-  const conv = convId as string;
+  let conv = conversationId;
+  if (opts.saveUser !== false || !conv) {
+    const { data: convId, error: saveErr } = await supabase.rpc("ai_save_message", { p_conversation: conversationId, p_role: "user", p_content: [{ text: question }], p_display: question });
+    if (saveErr) return { ok: false, conversationId, messages: [], proposals: [], error: friendlyError(saveErr.message), errorKind: "other" };
+    conv = convId as string;
+  }
   const res = await runCommand(question, { supabase, user, now: new Date() });
   let text = hadAttachment ? `Anhänge kann ich im Befehlsmodus nicht auswerten – dafür braucht es eine echte KI.\n\n${res.text}` : res.text;
+  if (opts.note) text = `${opts.note}\n\n${text}`;
   const proposals: ChatProposal[] = [];
   let sound: AskResult["sound"];
   if (res.proposal) {
@@ -311,4 +316,98 @@ async function askCommandMode(user: CurrentUser, question: string, conversationI
   if (text) await supabase.rpc("ai_save_message", { p_conversation: conv, p_role: "model", p_content: [{ text }], p_display: text });
   const { data: st } = await supabase.rpc("ai_status");
   return { ok: true, conversationId: conv, messages: text ? [{ id: `c${Date.now()}`, role: "assistant", text }] : [], proposals, status: st as AiStatus, sound, mode: "befehle" };
+}
+
+// ---------------------------------------------------------------- Geräte-KI (eigener Schlüssel, Haupt-KI)
+
+export interface DeviceStart {
+  /** „geraet“: Browser fragt die KI mit dem eigenen Schlüssel; sonst klassischer Weg (askAkInfo) */
+  mode: "geraet" | "befehle" | "ki";
+  conversationId: string | null;
+  system?: string;
+  history?: { role: "user" | "assistant"; text: string }[];
+  error?: string;
+}
+
+/** Sichtbarer Text gespeicherter Nachrichten für die Geräte-KI (ohne Werkzeug-Einträge). */
+function displayTurns(rows: { role: string; display: string | null }[]): { role: "user" | "assistant"; text: string }[] {
+  return rows.filter((r) => (r.display ?? "").trim()).map((r) => ({ role: r.role === "user" ? "user" : "assistant", text: String(r.display) }));
+}
+
+/**
+ * Schritt 1: Frage speichern und das Lagebild für die KI zusammenstellen. Der KI-Schlüssel
+ * kommt nie hierher – die eigentliche KI-Anfrage stellt der Browser direkt beim Anbieter.
+ */
+export async function deviceStart(question: string, conversationId: string | null): Promise<DeviceStart> {
+  const user = await activeUser();
+  if (!user) return { mode: "geraet", conversationId, error: "Nicht angemeldet." };
+  if (!can(user, "ai.use")) return { mode: "geraet", conversationId, error: "Dir fehlt das Recht, AK Info zu benutzen (ai.use)." };
+  const supabase = await createClient();
+  const { data: prof } = await supabase.rpc("ai_device_profile");
+  const p = prof as { mode: "geraet" | "befehle" | "ki"; enabled: boolean; name: string; instructions: string } | null;
+  if (!p) return { mode: "geraet", conversationId, error: "AK Info ist nicht eingerichtet." };
+  if (!p.enabled) return { mode: p.mode, conversationId, error: "AK Info ist derzeit ausgeschaltet." };
+  if (p.mode !== "geraet") return { mode: p.mode, conversationId };
+
+  const q = question.trim().slice(0, 4000);
+  if (!q) return { mode: "geraet", conversationId, error: "Bitte eine Frage eingeben." };
+  const conv = conversationId && checkUuid(conversationId).ok ? conversationId : null;
+  let history: { role: "user" | "assistant"; text: string }[] = [];
+  if (conv) {
+    const { data: rows } = await supabase.from("ai_messages").select("role, display").eq("conversation_id", conv).order("id", { ascending: false }).limit(30);
+    history = displayTurns(((rows ?? []) as { role: string; display: string | null }[]).reverse());
+  }
+  const { data: convId, error } = await supabase.rpc("ai_save_message", { p_conversation: conv, p_role: "user", p_content: [{ text: q }], p_display: q });
+  if (error) return { mode: "geraet", conversationId: conv, error: friendlyError(error.message) };
+
+  const now = new Date();
+  const context = await appContext(q, { supabase, user, now });
+  const who = `${user.profile.first_name} ${user.profile.last_name}`.trim();
+  const system = [
+    `Du bist ${p.name}, der KI-Assistent im AK Technik Center (Arbeitskreis Technik einer Schule): hilfsbereit, freundlich und genau.`,
+    "Antworte auf Deutsch, außer man schreibt dich in einer anderen Sprache an. So kurz wie möglich, so ausführlich wie nötig. Wenn du etwas nicht sicher weißt, sag das ehrlich – erfinde keine Daten, Termine oder Geräte.",
+    `Du sprichst mit ${who || "einem Mitglied"} (Rolle: ${user.isOwner ? "Owner" : user.role?.name ?? "Mitglied"}). Heute ist ${new Intl.DateTimeFormat("de-DE", { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Berlin" }).format(now)} (Berlin).`,
+    "",
+    "APP-AKTIONEN: Du kannst selbst nichts in der App ändern. Wenn die Person etwas anlegen, eintragen, erinnern, einen Sound abspielen oder eine Übersicht aus der App sehen will, antworte AUSSCHLIESSLICH mit genau einer Zeile:",
+    "BEFEHL: <ein vollständiger deutscher Satz mit allen genannten Angaben>",
+    "Der Satz wird von der App ausgeführt (mit Bestätigung durch die Person). Er muss so klingen wie diese Beispiele:",
+    ...EXAMPLES.map((e) => `- ${e}`),
+    "Fehlen für eine Aktion Angaben (z. B. Datum oder Uhrzeit), frag zuerst nach statt einen BEFEHL zu schreiben.",
+    p.instructions ? `\nANWEISUNGEN DES OWNERS:\n${p.instructions}` : "",
+    "",
+    "AKTUELLE DATEN AUS DER APP (nur was diese Person sehen darf):",
+    context || "(keine Einträge)",
+  ].join("\n");
+  return { mode: "geraet", conversationId: convId as string, system, history: [...history, { role: "user", text: q }] };
+}
+
+/**
+ * Schritt 2a: Befehl ausführen – entweder von der KI formuliert („BEFEHL: …“) oder als Ersatz,
+ * wenn die KI nicht antworten konnte (dann mit Hinweis). Läuft mit den Rechten der Person.
+ */
+export async function deviceCommand(text: string, conversationId: string, note?: string): Promise<AskResult> {
+  const user = await activeUser();
+  if (!user || !can(user, "ai.use") || !checkUuid(conversationId).ok) return { ok: false, conversationId, messages: [], proposals: [], error: "Keine Berechtigung.", errorKind: "other" };
+  return askCommandMode(user, text.slice(0, 1000), conversationId, false, { saveUser: false, note: note?.slice(0, 400) });
+}
+
+/** Schritt 2b: Antwort der Geräte-KI im Verlauf speichern und (ohne Inhalt) protokollieren. */
+export async function deviceSaveAnswer(conversationId: string, text: string, provider: string, model: string): Promise<{ error?: string }> {
+  const user = await activeUser();
+  if (!user || !can(user, "ai.use") || !checkUuid(conversationId).ok) return { error: "Keine Berechtigung." };
+  const supabase = await createClient();
+  const t = text.slice(0, 20000);
+  const { error } = await supabase.rpc("ai_save_message", { p_conversation: conversationId, p_role: "model", p_content: [{ text: t }], p_display: t });
+  if (error) return { error: friendlyError(error.message) };
+  await supabase.rpc("ai_log_device", { p_provider: provider, p_model: model });
+  return {};
+}
+
+/** Betriebsart (für die Anzeige im Chat). */
+export async function getAiMode(): Promise<"geraet" | "befehle" | "ki" | null> {
+  const user = await activeUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("ai_mode");
+  return ((data as { mode?: string } | null)?.mode as "geraet" | "befehle" | "ki") ?? null;
 }

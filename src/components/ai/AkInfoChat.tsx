@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { askAkInfo, decideProposal, deleteConversation, listConversations, loadConversation } from "@/app/ki/actions";
+import { askAkInfo, decideProposal, deleteConversation, deviceCommand, deviceSaveAnswer, deviceStart, getAiMode, listConversations, loadConversation } from "@/app/ki/actions";
+import { AiError, PROVIDER_NAMES, askDevice, commandFrom, type Access } from "@/lib/ai/device";
+import { isStored, loadAccess, saveAccess } from "@/lib/ai/device/secret";
+import { DeviceKeyPanel } from "./DeviceKeyPanel";
 import { runSound } from "@/lib/signalpult";
 import type { AiStatus, AskResult, ChatMessage, ChatProposal } from "@/lib/ai/types";
 import { speak, useSpeechInput } from "./useSpeech";
@@ -36,6 +39,9 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
   const [deciding, startDecide] = useTransition();
   const [readAloud, setReadAloud] = useState(false);
   const [history, setHistory] = useState<{ id: string; title: string; updated_at: string }[] | null>(null);
+  const [mode, setMode] = useState<"geraet" | "befehle" | "ki" | null>(null);
+  const [access, setAccess] = useState<Access | null>(null);
+  const [showKey, setShowKey] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -43,6 +49,16 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
     // Gespeicherte Einstellung erst im Browser lesbar.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReadAloud(localStorage.getItem("akinfo-vorlesen") === "1");
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const [m, a] = await Promise.all([getAiMode(), loadAccess()]);
+      if (!alive) return;
+      setMode(m);
+      setAccess(a);
+    })();
+    return () => { alive = false; };
   }, []);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -61,23 +77,62 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
       setFile(null);
       setError(null);
       startTransition(async () => {
-        const r = await askAkInfo(fd);
-        if (r.conversationId) setConversationId(r.conversationId);
-        if (r.status) setStatus(r.status);
-        setMessages((m) => [...m, ...r.messages.map((x) => ({ ...x, id: `${x.id}-${Date.now()}` }))]);
-        setProposals((p) => [...p, ...r.proposals]);
-        if (!r.ok) setError({ text: r.error ?? "Unbekannter Fehler", kind: r.errorKind });
-        let lastAnswer = r.messages.filter((x) => x.role === "assistant").pop();
-        if (r.sound) {
-          // Signalpult-Befehl direkt aus dem Browser senden (Befehlsmodus)
-          const out = await runSound(r.sound.code, r.sound.action);
-          lastAnswer = { id: `s${Date.now()}`, role: "assistant", text: out.text };
-          setMessages((m) => [...m, lastAnswer!]);
+        /** Ergebnis anzeigen (Antworten, Vorschläge, Sound, Vorlesen). */
+        const apply = async (r: AskResult) => {
+          if (r.conversationId) setConversationId(r.conversationId);
+          if (r.status) setStatus(r.status);
+          setMessages((m) => [...m, ...r.messages.map((x) => ({ ...x, id: `${x.id}-${Date.now()}` }))]);
+          setProposals((p) => [...p, ...r.proposals]);
+          if (!r.ok) setError({ text: r.error ?? "Unbekannter Fehler", kind: r.errorKind });
+          let lastAnswer = r.messages.filter((x) => x.role === "assistant").pop();
+          if (r.sound) {
+            // Signalpult-Befehl direkt aus dem Browser senden
+            const out = await runSound(r.sound.code, r.sound.action);
+            lastAnswer = { id: `s${Date.now()}`, role: "assistant", text: out.text };
+            setMessages((m) => [...m, lastAnswer!]);
+          }
+          if (readAloud && lastAnswer) speak(lastAnswer.text);
+        };
+
+        // Anhänge: klassischer Weg (in der Betriebsart „geraet“ beantwortet der Server mit festen Befehlen)
+        if (file) return apply(await askAkInfo(fd));
+
+        const st = await deviceStart(q, conversationId);
+        if (st.error) { setError({ text: st.error, kind: st.error.includes("ausgeschaltet") ? "off" : "other" }); return; }
+        setMode(st.mode);
+        if (st.mode !== "geraet") return apply(await askAkInfo(fd));
+        const conv = st.conversationId!;
+        setConversationId(conv);
+
+        // Haupt-KI: eigener Schlüssel auf dem Gerät. Klappt das nicht, übernehmen die festen Befehle.
+        const acc = await loadAccess();
+        if (!acc) {
+          return apply(await deviceCommand(q, conv, messages.length === 0 ? "ℹ️ Ohne eigenen KI-Schlüssel antworte ich mit den festen Befehlen. Unter „Schlüssel“ kannst du einen eintragen." : undefined));
         }
-        if (readAloud && lastAnswer) speak(lastAnswer.text);
+        let usedModel = acc.model ?? "";
+        try {
+          const answer = await askDevice(acc, st.system!, st.history ?? [], undefined, (m) => { usedModel = m; });
+          if (usedModel && usedModel !== acc.model) {
+            const next = { ...acc, model: usedModel };
+            await saveAccess(next, await isStored());
+            setAccess(next);
+          }
+          const cmd = commandFrom(answer);
+          if (cmd) {
+            // Die KI hat einen App-Befehl formuliert – der Server führt ihn mit deinen Rechten aus (mit Bestätigung)
+            setMessages((m) => [...m, { id: `n${Date.now()}`, role: "note", text: `🤖 → Befehl: ${cmd}` }]);
+            return apply(await deviceCommand(cmd, conv));
+          }
+          await apply({ ok: true, conversationId: conv, messages: [{ id: `k${Date.now()}`, role: "assistant", text: answer }], proposals: [] });
+          const saved = await deviceSaveAnswer(conv, answer, acc.provider, usedModel);
+          if (saved.error) setError({ text: `Antwort nicht im Verlauf gespeichert: ${saved.error}`, kind: "other" });
+        } catch (e) {
+          const why = e instanceof AiError ? e.message : "Keine Verbindung zur KI.";
+          await apply(await deviceCommand(q, conv, `⚠️ Die KI (${PROVIDER_NAMES[acc.provider]}) konnte nicht antworten: ${why}\nDie festen Befehle haben übernommen:`));
+        }
       });
     },
-    [input, file, pending, conversationId, readAloud],
+    [input, file, pending, conversationId, readAloud, messages.length],
   );
 
   const speech = useSpeechInput(useCallback((t: string) => send(t), [send]));
@@ -124,8 +179,13 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
   return (
     <div className={`ai-chat${compact ? " ai-chat--compact" : ""}`}>
       <div className="ai-chat__bar">
-        <span className="ai-chip" title="Anfragen heute">{remaining === null ? "unbegrenzt" : `${remaining} von ${status.limit} übrig`}</span>
+        {mode === "geraet" ? (
+          <span className="ai-chip" title="Haupt-KI mit eigenem Schlüssel">{access ? `KI: ${PROVIDER_NAMES[access.provider]}` : "Feste Befehle (kein Schlüssel)"}</span>
+        ) : (
+          <span className="ai-chip" title="Anfragen heute">{remaining === null ? "unbegrenzt" : `${remaining} von ${status.limit} übrig`}</span>
+        )}
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          {mode === "geraet" && <button type="button" className="ai-tool" aria-expanded={showKey} onClick={() => setShowKey((v) => !v)}>Schlüssel</button>}
           <button type="button" className="ai-tool" onClick={openHistory}>Verlauf</button>
           <button type="button" className="ai-tool" onClick={newChat}>Neu</button>
           <label className="ai-tool" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
@@ -135,6 +195,16 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
           {isManager && <Link className="ai-tool" href="/ki/einstellungen">Einstellungen</Link>}
         </div>
       </div>
+
+      {showKey && mode === "geraet" && (
+        <div className="ai-history" role="dialog" aria-label="Eigener KI-Schlüssel">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <strong>Eigener KI-Schlüssel</strong>
+            <button type="button" className="ai-tool" onClick={() => setShowKey(false)}>Schließen</button>
+          </div>
+          <DeviceKeyPanel onChange={setAccess} />
+        </div>
+      )}
 
       {history && (
         <div className="ai-history" role="dialog" aria-label="Gesprächsverlauf">

@@ -60,7 +60,7 @@ export async function deleteKnowledge(_p: ActionResult, form: FormData): Promise
 
 export async function saveExtras(_p: ActionResult, form: FormData): Promise<ActionResult> {
   const mode = text(form, "mode");
-  if (mode !== "befehle" && mode !== "ki") return fail("Bitte eine Betriebsart wählen.");
+  if (mode !== "geraet" && mode !== "befehle" && mode !== "ki") return fail("Bitte eine Betriebsart wählen.");
   const code = text(form, "signalpult_code").toLowerCase().replace(/\s+/g, "-");
   if (code && !/^[a-z0-9]{10,20}-[0-9]{4}$/.test(code)) return fail("Der Signalpult-Code hat die Form „kanal-1234“ (wie im Signalpult unter „Fernbedienung erlauben“ angezeigt).");
   const supabase = await createClient();

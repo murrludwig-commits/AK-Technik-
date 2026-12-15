@@ -8,7 +8,7 @@ import { taskStatusLabel, TASK_DONE } from "@/lib/tasks";
 import { addDays, berlinDay, berlinLocalToIso } from "@/lib/time";
 import type { Tool } from "@/lib/ai/tools";
 import { templateNameFrom } from "@/lib/templates";
-import { detectIntent, matchScore, parseCreate, parseReminder, type Range, type SoundAction } from "./parse";
+import { detectIntent, findRange, matchScore, parseCreate, parseReminder, type Range, type SoundAction } from "./parse";
 
 /**
  * Befehlsmodus von AK Info: führt erkannte Befehle mit den Rechten der Person aus.
@@ -29,7 +29,7 @@ const when = (iso: string) => dtFmt.format(new Date(iso));
 const bullet = (lines: string[]) => lines.map((l) => `• ${l}`).join("\n");
 const noRight = (what: string) => ({ text: `Dafür fehlt dir das Recht (${what}). Frag einen Administrator.` });
 
-const EXAMPLES = [
+export const EXAMPLES = [
   "„Lege einen Auftrag Frühlingskonzert am 20.3. um 18 Uhr in der Aula an, wir brauchen 4 Mikrofone und das Mischpult, dabei sind Mia und Max“",
   "„Lege einen Auftrag aus Vorlage Schulkonzert am 20.3. an, dabei sind Mia und Max“",
   "„Trag ein Treffen für alle am Donnerstag um 14 Uhr im Musiksaal ein“",
@@ -51,6 +51,32 @@ function help(user: CurrentUser): string {
     can(user, "sound.control") ? "Das Signalpult fernsteuern (Sounds abspielen, Stopp, Uhr, Tore)" : null,
   ].filter(Boolean) as string[];
   return `Ich arbeite gerade im Befehlsmodus (ohne KI). Ich kann:\n${bullet(lines)}\n\nBeispiele:\n${bullet(EXAMPLES)}`;
+}
+
+/**
+ * Lagebild für die Geräte-KI: dieselben Abfragen wie die festen Befehle – also nur Daten,
+ * die die Person sehen darf. Dazu Fundstellen in Anleitungen/Aufträgen zur Frage.
+ */
+export async function appContext(question: string, ctx: Ctx): Promise<string> {
+  const today = berlinDay(ctx.now);
+  const range = findRange("", today);
+  const parts: [string, Promise<CommandResult>][] = [
+    ["Termine (nächste 14 Tage)", listEvents(range, ctx)],
+    ["Aufträge (nächste 14 Tage)", listOrders(range, ctx)],
+    ["Meine offenen Aufgaben", listTasks(ctx)],
+    ["Meine Erinnerungen", listReminders(ctx)],
+  ];
+  if (can(ctx.user, "inventory.view")) parts.push(["Defekte, vermisste oder reparaturbedürftige Geräte", listBroken(ctx)]);
+  const q = question.replace(/[^\p{L}\p{N}\s-]/gu, " ").trim();
+  if (q.length >= 3) parts.push(["Fundstellen in Anleitungen und Aufträgen zur Frage", search(q.slice(0, 120), ctx)]);
+  const out: string[] = [];
+  for (const [title, p] of parts) {
+    try {
+      const r = await p;
+      if (r.text && !/nichts gefunden/.test(r.text)) out.push(`## ${title}\n${r.text.slice(0, 2500)}`);
+    } catch { /* Bereich ohne Recht oder Fehler: weglassen */ }
+  }
+  return out.join("\n\n");
 }
 
 export async function runCommand(text: string, ctx: Ctx): Promise<CommandResult> {
