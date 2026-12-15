@@ -54,6 +54,9 @@ export const QUICK_ACTIONS: Record<string, QuickAction[]> = {
   ],
   ausweise: [
     { label: "Ausweise prüfen", href: "/ausweis/pruefen", permission: "badges.manage" },
+    { label: "Besucherausweis ausstellen", href: "/ausweis/verwaltung#besucher", permission: "badges.manage", create: true },
+    { label: "Ausweise verwalten", href: "/ausweis/verwaltung", permission: "badges.manage" },
+    { label: "Scanprotokoll", href: "/ausweis/protokoll", permission: "badges.manage" },
   ],
   auftraege: [
     { label: "Neuer Auftrag", href: "/auftraege/neu", permission: "orders.create", create: true },

@@ -3,20 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { badgeCheckPath } from "@/lib/badge";
-import { issueBadgeToken } from "./actions";
+import { issueBadgeToken, issueVisitorToken } from "./actions";
 
 /**
  * Ausweis-QR-Code: holt alle 60 Sekunden eine neue Kennung (gültig 90 s).
  * Ein Screenshot ist dadurch nach kurzer Zeit wertlos.
  */
-export function BadgeQr() {
+export function BadgeQr({ visitorLink }: { visitorLink?: string } = {}) {
   const [qr, setQr] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
-    const r = await issueBadgeToken();
+    const r = visitorLink ? await issueVisitorToken(visitorLink) : await issueBadgeToken();
     if ("error" in r) {
       setError(r.error);
       setQr(null);
@@ -26,7 +26,7 @@ export function BadgeQr() {
     const url = `${window.location.origin}${badgeCheckPath(r.token)}`;
     setQr(await QRCode.toDataURL(url, { margin: 4, width: 280, errorCorrectionLevel: "M", color: { dark: "#0b1530", light: "#ffffff" } }));
     setExpiresAt(Date.parse(r.expiresAt));
-  }, []);
+  }, [visitorLink]);
 
   useEffect(() => {
     // Erste Kennung beim Öffnen, danach jede Minute neu.
@@ -49,7 +49,7 @@ export function BadgeQr() {
     <div className="badge-qr">
       {qr ? (
         // eslint-disable-next-line @next/next/no-img-element -- lokal erzeugtes Data-URL-Bild
-        <img src={qr} width={220} height={220} alt="QR-Code des Ausweises zur Prüfung" />
+        <img src={qr} width={220} height={220} alt="QR-Code des Ausweises zur Prüfung" draggable={false} className="badge-qr__img" />
       ) : (
         <div className="skeleton" style={{ width: 220, height: 220 }} />
       )}

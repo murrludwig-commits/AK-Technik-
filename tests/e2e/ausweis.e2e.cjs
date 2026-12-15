@@ -31,7 +31,7 @@ async function login(p, email) {
   await p.locator('nav[aria-label="Hauptnavigation"]').getByRole('link', { name: 'Ausweis' }).click();
   await p.waitForURL(BASE + '/ausweis');
   check('Ausweis zeigt Name', await visible(p.getByText('Mia Mitglied')));
-  check('Ausweis zeigt Foto', await visible(p.getByAltText('Profilfoto von Mia Mitglied')));
+  check('Ausweis zeigt Foto', await visible(p.getByAltText('Foto von Mia Mitglied')));
   check('Ausweis zeigt Gültigkeit 31.07.', await visible(p.getByText(/31\.07\.20\d\d/)));
   const qrImg = p.getByAltText('QR-Code des Ausweises zur Prüfung');
   check('QR-Code erzeugt', await visible(qrImg));
