@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FileAttachments } from "@/components/files/FileAttachments";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { NoAccess } from "@/components/NoAccess";
@@ -109,6 +110,13 @@ async function EventDetail({ params, searchParams }: { params: Promise<{ id: str
           </ul>
         </section>
       </div>
+
+      {/* Bei Auftrags-Terminen gehören Dateien zum Auftrag (die Termine werden dort neu erzeugt). */}
+      {!event.order_id && (
+        <Suspense fallback={null}>
+          <FileAttachments kind="event" id={event.id} user={user} />
+        </Suspense>
+      )}
     </>
   );
 }

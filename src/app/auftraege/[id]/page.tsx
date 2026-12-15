@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FileAttachments } from "@/components/files/FileAttachments";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { NoAccess } from "@/components/NoAccess";
@@ -328,6 +329,10 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
           <OrderTasks orderId={order.id} canCreate={can(user, "tasks.manage")} />
         </Suspense>
       )}
+
+      <Suspense fallback={null}>
+        <FileAttachments kind="order" id={order.id} user={user} />
+      </Suspense>
 
       {(edit || order.report || order.problems) && (
         <section className="card" aria-labelledby="h-abschluss">

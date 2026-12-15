@@ -36,7 +36,7 @@ describe("Modul-Register", () => {
   });
 
   it("zeigt mit allen Rechten Dashboard, Inventar, Benutzer, System und Profil", () => {
-    expect(navigationModules(everyone).map((m) => m.id)).toEqual(["dashboard", "chat", "inventar", "auftraege", "kalender", "aufgaben", "erinnerungen", "ausweise", "benutzer", "system", "profil"]);
+    expect(navigationModules(everyone).map((m) => m.id)).toEqual(["dashboard", "chat", "inventar", "auftraege", "kalender", "aufgaben", "erinnerungen", "dateien", "ausweise", "benutzer", "system", "profil"]);
   });
 
   it("prüft das benötigte Recht eines Moduls", () => {

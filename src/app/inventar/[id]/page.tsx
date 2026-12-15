@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FileAttachments } from "@/components/files/FileAttachments";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { NoAccess } from "@/components/NoAccess";
@@ -312,6 +313,10 @@ async function Item({ params, searchParams }: { params: Promise<{ id: string }>;
           </ul>
         </section>
       </div>
+
+      <Suspense fallback={null}>
+        <FileAttachments kind="item" id={item.id} user={user} title="Dateien (Anleitung, Datenblatt, Fotos)" />
+      </Suspense>
 
       <section className="card" aria-labelledby="h-verlauf">
         <h2 id="h-verlauf" className="card__title">Verlauf</h2>
