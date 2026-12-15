@@ -1,0 +1,53 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import type { Profile, Role } from "@/lib/types";
+
+export interface CurrentUser {
+  id: string;
+  email: string | null;
+  profile: Profile;
+  role: Role | null;
+  permissions: Set<string>;
+  isOwner: boolean;
+}
+
+/** Angemeldeter Benutzer inkl. Profil und wirksamer Rechte – einmal pro Anfrage. */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (!userId) return null;
+
+  const [{ data: profile }, { data: perms }] = await Promise.all([
+    supabase.from("profiles").select("*, role:roles(*)").eq("id", userId).maybeSingle(),
+    supabase.rpc("my_permissions"),
+  ]);
+  if (!profile) return null;
+
+  const { role, ...rest } = profile as Profile & { role: Role | null };
+  return {
+    id: userId,
+    email: rest.email,
+    profile: rest,
+    role,
+    permissions: new Set((perms as string[] | null) ?? []),
+    isOwner: rest.is_owner,
+  };
+});
+
+/**
+ * Seite nur für angemeldete, aktive Benutzer.
+ * Nicht freigegebene, gesperrte oder ehemalige Konten landen auf /freigabe.
+ */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/anmelden");
+  if (!user.isOwner && user.profile.status !== "active") redirect("/freigabe");
+  return user;
+}
+
+export function can(user: CurrentUser, permission: string): boolean {
+  return user.isOwner || user.permissions.has(permission);
+}

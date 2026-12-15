@@ -1,49 +1,55 @@
-# AK-Technik KI
+# AK Technik Center
 
-Eine schlanke KI-Chat-Webseite. Läuft im Browser, auf dem iPad und auf dem Handy – ohne eigenen Server.
+Digitale Verwaltungs- und Organisationsplattform für den schulischen Arbeitskreis Technik: Inventar, Aufträge, Kalender, Aufgaben, Chat, KI-Assistent, Ausweise und mehr.
 
-**Online:** <https://murrludwig-commits.github.io/AK-Technik-/>
+- [Masterkonzept](docs/MASTERKONZEPT.md) – was die Plattform können soll
+- [Entwicklungsfahrplan](docs/FAHRPLAN.md) – in welcher Reihenfolge und womit sie gebaut wird
 
-## So benutzt du sie
+**Technik:** Next.js + Supabase (Web-App / PWA)
+**Status:** Phase 0, 1a (Anmeldung, Rollen, Rechte, Einladungen) und 2 (Inventar) fertig.
 
-1. Seite öffnen. Beim ersten Mal erscheint **„API-Schlüssel“**.
-2. Schlüssel einfügen – der Anbieter wird automatisch erkannt:
-   | Schlüssel beginnt mit | Anbieter | Schlüssel bekommst du bei |
-   | --- | --- | --- |
-   | `AQ.` (neu) oder `AIza` (alt) | Google Gemini | aistudio.google.com → „Get API key“ (kostenlos) |
-   | `sk-` | OpenAI (ChatGPT) | platform.openai.com → „API keys“ |
-   | `sk-ant-` | Claude (Anthropic) | console.anthropic.com → „API Keys“ |
-3. **„Speichern & testen“** – nach ein paar Sekunden steht dort „✓ Verbindung klappt“.
-4. Losschreiben. **Enter** sendet, **Umschalt + Enter** macht eine neue Zeile.
+## Entwicklung
 
-Tipp fürs iPad: In Safari **Teilen → „Zum Home-Bildschirm“** – dann startet die KI wie eine App.
-
-## Wo liegt mein Schlüssel?
-
-- **Nur auf deinem Gerät**, verschlüsselt (AES-GCM; der Geräteschlüssel ist nicht auslesbar).
-- Er steht **nirgends im Code** und nicht auf GitHub. Wer die Seite öffnet, bekommt deinen Schlüssel nicht –
-  jede Person trägt ihren eigenen ein.
-- Er wird nur an den jeweiligen Anbieter gesendet (Google, OpenAI oder Anthropic).
-- „Nur diese Sitzung“ speichert gar nichts; „Schlüssel löschen“ entfernt ihn sofort.
-
-## Was die KI selbst erledigt
-
-- **Modell automatisch:** Sie fragt den Anbieter, welche Modelle dein Schlüssel nutzen darf. Bei Gemini wird
-  `gemini-4-flash-lite` bevorzugt, sonst das neueste stabile Flash-Modell.
-- **Abgeschaltete Modelle oder Limit 0:** Meldet Google 404 oder 429 für ein Modell, nimmt sie das nächste und
-  merkt es sich.
-- **Kein Endlos-Warten:** Zeitlimits für jede Anfrage; während sie denkt, laufen die Sekunden mit, „Stopp“ bricht ab.
-- **Ehrliche Fehlermeldungen** mit dem Originaltext des Anbieters.
-- Der Chat bleibt auf dem Gerät gespeichert; **＋** startet einen neuen Chat.
-
-## Für Entwickler
+Voraussetzung: Node.js 22 oder neuer.
 
 ```bash
+cp .env.example .env.local   # Supabase-URL und Publishable Key
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # fertige Seite in dist/
+npm run dev                  # http://localhost:3000
 ```
 
-Aufbau: `src/ai/` (Gemini, OpenAI, Claude), `src/secret.ts` (verschlüsselter Schlüssel), `src/main.ts` (Oberfläche),
-`src/markdown.ts` (sichere Darstellung der Antworten). Bei jedem Push auf `main` baut GitHub Actions die Seite
-und veröffentlicht sie auf GitHub Pages (`.github/workflows/pages.yml`).
+| Befehl | Zweck |
+|---|---|
+| `npm run lint` | Code-Stil prüfen |
+| `npm run typecheck` | TypeScript prüfen |
+| `npm test` | Automatische Tests |
+| `npm run build` | Produktions-Build |
+
+## Ersteinrichtung
+
+1. App starten und `/einrichtung` öffnen. **Das erste Konto wird Owner** – danach ist diese Seite gesperrt.
+2. Weitere Personen über **Benutzer → Einladungen** einladen (Link oder QR-Code).
+
+### Einstellungen im Supabase-Dashboard (einmalig)
+
+- **Authentication → URL Configuration:** *Site URL* auf die Adresse der App setzen und unter *Redirect URLs* `http://localhost:3000/**` sowie die spätere Web-Adresse eintragen.
+- **E-Mail-Bestätigung:** Der eingebaute E-Mail-Versand von Supabase schickt nur an Mitglieder des Supabase-Teams. Entweder unter *Authentication → Emails → SMTP Settings* einen eigenen E-Mail-Versand einrichten oder unter *Authentication → Sign In / Providers → Email* „Confirm email“ ausschalten. Der Zugang ist ohnehin durch Einladungen und Freigaben geschützt.
+
+## Veröffentlichen (Vercel)
+
+1. Auf [vercel.com](https://vercel.com) mit dem GitHub-Konto anmelden → **Add New… → Project** → dieses Repository importieren.
+2. Framework wird automatisch erkannt (Next.js). Unter **Environment Variables** eintragen:
+   - `NEXT_PUBLIC_SUPABASE_URL` = `https://bbayimkhresnlxmdvxky.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = Wert aus `.env.example`
+   - **Kein KI-Schlüssel nötig:** AK Info nutzt standardmäßig den *eigenen Schlüssel auf dem Gerät*. Jede Person trägt
+     ihren Gemini-, OpenAI- oder Claude-Schlüssel in AK Info unter „Schlüssel“ ein; er bleibt verschlüsselt im Browser
+     und geht nie an den Server. Ohne Schlüssel (oder wenn die KI ausfällt) antworten die festen Befehle.
+     Nur für die Betriebsart „KI über einen Server-Schlüssel“ gehört ein Schlüssel hierher:
+     `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` oder `OPENROUTER_API_KEY`.
+3. **Deploy** klicken. Vercel veröffentlicht danach jeden neuen Stand von `main` automatisch.
+4. Die Adresse der App (z. B. `https://ak-technik-center.vercel.app`) im Supabase-Dashboard unter **Authentication → URL Configuration** als *Site URL* und unter *Redirect URLs* (`https://…/**`) eintragen.
+5. E-Mail-Bestätigung regeln (siehe oben), dann `/einrichtung` öffnen und das Owner-Konto anlegen.
+
+## Datenbank
+
+Migrationen liegen in `supabase/migrations/`, Datenbanktests in `supabase/tests/`. Neue Module werden in `src/lib/modules.ts` eingetragen und erscheinen erst in der Navigation, wenn `available: true` gesetzt ist.
