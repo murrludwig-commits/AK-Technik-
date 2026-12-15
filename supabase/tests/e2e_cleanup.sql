@@ -1,5 +1,5 @@
 -- NUR TEST-DATENBANK: entfernt alle Daten der Browser-Tests wieder.
--- Vorher Inventar- und Profilfotos mit tests/e2e/fotos-aufraeumen.mjs entfernen (Storage erlaubt kein Löschen per SQL).
+-- Vorher alle Dateien (Fotos, Chat-Dateien, Wissensablage) mit tests/e2e/fotos-aufraeumen.mjs entfernen (Storage erlaubt kein Löschen per SQL).
 -- Schaltet den Schreibschutz des Protokolls kurz ab – niemals auf Produktivdaten ausführen.
 begin;
 delete from public.push_subscriptions where true;
@@ -19,6 +19,7 @@ delete from public.ai_conversations;
 delete from public.ai_usage;
 delete from public.ai_user_limits;
 update public.ai_lock set holder = null, expires_at = null where id;
+update public.ai_settings set signalpult_code = null, quota_blocked_until = null, quota_message = null, updated_by = null where id;
 delete from public.orders;
 delete from public.events;
 delete from public.items;
