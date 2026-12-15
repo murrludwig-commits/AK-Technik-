@@ -9,6 +9,9 @@ import { can, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fullName } from "@/lib/types";
 import { forceReleaseLock, saveAiSettings, setUserLimit } from "../actions";
+import { ProviderModelFields } from "@/components/ai/ProviderModelFields";
+import { PROVIDERS, isProvider, providerInfo } from "@/lib/ai/provider-info";
+import { hasKey, listModels } from "@/lib/ai/providers";
 
 export const metadata: Metadata = { title: "KI-Einstellungen" };
 
@@ -43,6 +46,13 @@ async function AiSettings() {
     supabase.from("profiles").select("id, first_name, last_name, email, is_owner, status, role:roles(key, name)").eq("status", "active").order("last_name"),
   ]);
   if (!s) return <p className="notice notice--error">KI-Einstellungen konnten nicht geladen werden.</p>;
+  const provider = isProvider(s.provider) ? s.provider : "gemini";
+  const keys = Object.fromEntries(PROVIDERS.map((p) => [p.key, hasKey(p.key)]));
+  const modelLists = Object.fromEntries(await Promise.all(PROVIDERS.map(async (p) => {
+    if (!keys[p.key]) return [p.key, [] as string[]];
+    const r = await listModels(p.key);
+    return [p.key, r.ok ? r.models : []];
+  })));
 
   type Person = { id: string; first_name: string; last_name: string; email: string | null; is_owner: boolean; role: { key: string; name: string } | null };
   const persons = (people ?? []) as unknown as Person[];
@@ -70,11 +80,11 @@ async function AiSettings() {
 
       {st?.quota_blocked && (
         <p className="notice notice--error">
-          Google-Kontingent erschöpft – gesperrt bis {st.quota_until ? dtFmt.format(new Date(st.quota_until)) : "?"}. {st.quota_message}
+          Kontingent bei {providerInfo(provider).label} erschöpft – gesperrt bis {st.quota_until ? dtFmt.format(new Date(st.quota_until)) : "?"}. {st.quota_message}
         </p>
       )}
-      {!process.env.GEMINI_API_KEY && (
-        <p className="notice notice--error">Auf dem Server ist kein Gemini-Schlüssel eingerichtet (Umgebungsvariable <code>GEMINI_API_KEY</code>). Ohne ihn kann {s.assistant_name} nicht antworten.</p>
+      {!keys[provider] && (
+        <p className="notice notice--error">Für den gewählten Anbieter {providerInfo(provider).label} ist auf dem Server kein Schlüssel eingerichtet (Umgebungsvariable <code>{providerInfo(provider).envVar}</code>). Ohne ihn kann {s.assistant_name} nicht antworten.</p>
       )}
 
       <section className="kpis" aria-label="Nutzung">
@@ -83,7 +93,23 @@ async function AiSettings() {
         <div className="kpi"><span className="kpi__label">Tokens 7 Tage</span><span className="kpi__value">{tokens.toLocaleString("de-DE")}</span></div>
         <div className={`kpi${errors.length ? " kpi--warn" : ""}`}><span className="kpi__label">Fehler 7 Tage</span><span className="kpi__value">{errors.length}</span></div>
       </section>
-      <p className="muted" style={{ margin: 0, fontSize: 12 }}>Die genauen Kosten zeigt Google in deinem Konto (aistudio.google.com → Nutzung). Hier stehen die verbrauchten Tokens als Anhaltspunkt.</p>
+      <p className="muted" style={{ margin: 0, fontSize: 12 }}>Die genauen Kosten zeigt der Anbieter in deinem Konto. Hier stehen die verbrauchten Tokens als Anhaltspunkt.</p>
+
+      <section className="card" aria-labelledby="h-keys">
+        <h2 id="h-keys" className="card__title">KI-Anbieter und Schlüssel</h2>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Schlüssel werden nie in der App gespeichert, sondern nur als Umgebungsvariable beim Hoster (z. B. Vercel → Settings → Environment Variables). Danach einmal neu veröffentlichen (Redeploy).</p>
+        <ul className="list">
+          {PROVIDERS.map((p) => (
+            <li key={p.key} className="list__row">
+              <span><strong>{p.label}</strong> <code style={{ fontSize: 12 }}>{p.envVar}</code>{p.key === provider && <span className="chip chip--info" style={{ marginLeft: 6 }}>aktiv</span>}</span>
+              <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <span className={`chip ${keys[p.key] ? "chip--ok" : "chip--neutral"}`}>{keys[p.key] ? "Schlüssel eingerichtet" : "kein Schlüssel"}</span>
+                <a href={p.keyUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Schlüssel holen</a>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="grid">
         <section className="card" aria-labelledby="h-allg">
@@ -92,8 +118,8 @@ async function AiSettings() {
             <label className="check"><input type="checkbox" name="enabled" defaultChecked={s.enabled} /> KI eingeschaltet</label>
             <div className="form__row">
               <Field label="Name des Assistenten" name="assistant_name" required minLength={2} maxLength={40} defaultValue={s.assistant_name} />
-              <Field label="Gemini-Modell" name="model" required defaultValue={s.model} hint="Standard: gemini-flash-latest (immer aktuelles Flash-Modell)" />
             </div>
+            <ProviderModelFields provider={provider} model={s.model} models={modelLists} keys={keys} />
             <div className="form__row">
               <Field label="Tageslimit (Anfragen pro Person)" name="daily_limit" type="number" min={0} max={10000} defaultValue={String(s.daily_limit)} hint="Administratoren und Owner sind unbegrenzt" />
               <Field label="Ein-Personen-Sperre (Minuten)" name="lock_minutes" type="number" min={1} max={30} defaultValue={String(s.lock_minutes)} hint="So lange bleibt AK Info nach der letzten Anfrage für andere gesperrt" />

@@ -41,6 +41,9 @@ npm run dev                  # http://localhost:3000
 2. Framework wird automatisch erkannt (Next.js). Unter **Environment Variables** eintragen:
    - `NEXT_PUBLIC_SUPABASE_URL` = `https://bbayimkhresnlxmdvxky.supabase.co`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = Wert aus `.env.example`
+   - Für AK Info mindestens **einen** KI-Schlüssel (geheim, nur hier eintragen):
+     `GEMINI_API_KEY` (Google), `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT) oder `OPENROUTER_API_KEY` (viele KIs).
+     Anbieter und Modell werden danach in der App unter **AK Info → Einstellungen** gewählt.
 3. **Deploy** klicken. Vercel veröffentlicht danach jeden neuen Stand von `main` automatisch.
 4. Die Adresse der App (z. B. `https://ak-technik-center.vercel.app`) im Supabase-Dashboard unter **Authentication → URL Configuration** als *Site URL* und unter *Redirect URLs* (`https://…/**`) eintragen.
 5. E-Mail-Bestätigung regeln (siehe oben), dann `/einrichtung` öffnen und das Owner-Konto anlegen.

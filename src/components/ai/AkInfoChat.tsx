@@ -107,7 +107,7 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
   const blocked = !status.enabled || status.quota_blocked || (remaining !== null && remaining <= 0);
   const warn =
     !status.enabled ? { cls: "notice--error", text: `${name} ist derzeit ausgeschaltet.` }
-    : status.quota_blocked ? { cls: "notice--error", text: `Das KI-Kontingent bei Google ist aufgebraucht – ${name} ist bis ${status.quota_until ? timeFmt.format(new Date(status.quota_until)) : "später"} Uhr gesperrt.` }
+    : status.quota_blocked ? { cls: "notice--error", text: `Das KI-Kontingent beim KI-Anbieter ist aufgebraucht – ${name} ist bis ${status.quota_until ? timeFmt.format(new Date(status.quota_until)) : "später"} Uhr gesperrt.` }
     : remaining !== null && remaining <= 0 ? { cls: "notice--error", text: `Dein Tageslimit von ${status.limit} Anfragen ist erreicht. Morgen geht es weiter.` }
     : status.busy ? { cls: "notice--info", text: `${name} wird gerade von jemand anderem benutzt${status.busy_until ? ` (frei ab ca. ${timeFmt.format(new Date(status.busy_until))} Uhr)` : ""}.` }
     : remaining !== null && remaining <= 2 ? { cls: "notice--info", text: `Achtung: Heute noch ${remaining} ${remaining === 1 ? "Anfrage" : "Anfragen"} übrig.` }

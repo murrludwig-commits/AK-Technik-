@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { can, getCurrentUser, type CurrentUser } from "@/lib/auth";
-import { generate, type GeminiContent, type GeminiPart } from "@/lib/ai/gemini";
+import type { GeminiContent, GeminiPart } from "@/lib/ai/gemini";
+import { generateWith, isValidModel, providerInfo } from "@/lib/ai/providers";
+import { isProvider, type ProviderKey } from "@/lib/ai/provider-info";
 import { findTool, systemPrompt, toolsFor } from "@/lib/ai/tools";
 import { NOTE_PREFIX, classifyAiError, type AiStatus, type AskResult, type ChatMessage, type ChatProposal } from "@/lib/ai/types";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
@@ -112,7 +114,8 @@ export async function askAkInfo(form: FormData): Promise<AskResult> {
     const { data: st } = await supabase.rpc("ai_status");
     return { ...empty, conversationId, error: beginError.message, errorKind: classifyAiError(beginError.message), status: st as AiStatus };
   }
-  const b = begin as { usage_id: number; model: string; name: string; instructions: string };
+  const b = begin as { usage_id: number; provider: string; model: string; name: string; instructions: string };
+  const provider: ProviderKey = isProvider(b.provider) ? b.provider : "gemini";
 
   // Verlauf laden (letzte 40 Einträge, Anhänge sind darin nur als Hinweis gespeichert)
   const history: GeminiContent[] = [];
@@ -144,13 +147,13 @@ export async function askAkInfo(form: FormData): Promise<AskResult> {
   let outTok = 0;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const res = await generate({ model: b.model, system, contents, tools: tools.map((t) => t.decl) });
+    const res = await generateWith({ provider, model: b.model, system, contents, tools: tools.map((t) => t.decl) });
     if (!res.ok) {
       await supabase.rpc("ai_finish_request", { p_usage: b.usage_id, p_ok: false, p_input: inTok, p_output: outTok, p_error: res.error, p_quota_exhausted: res.quotaExhausted });
       const { data: st } = await supabase.rpc("ai_status");
       return {
         ok: false, conversationId, messages: newMessages, proposals, status: st as AiStatus,
-        error: res.quotaExhausted ? "Das KI-Kontingent bei Google ist aufgebraucht. AK Info ist vorübergehend gesperrt." : res.error,
+        error: res.quotaExhausted ? `Das KI-Kontingent bei ${providerInfo(provider).label} ist aufgebraucht. AK Info ist vorübergehend gesperrt.` : res.error,
         errorKind: res.quotaExhausted ? "quota" : "other",
       };
     }
@@ -239,15 +242,17 @@ export async function decideProposal(actionId: string, accept: boolean): Promise
 export async function saveAiSettings(_p: ActionResult, form: FormData): Promise<ActionResult> {
   const name = text(form, "assistant_name");
   if (name.length < 2 || name.length > 40) return fail("Der Name braucht 2 bis 40 Zeichen.");
-  const model = text(form, "model");
-  if (!/^[a-z0-9.\-]{3,60}$/.test(model)) return fail("Ungültiger Modellname (z. B. gemini-flash-latest).");
+  const provider = text(form, "provider");
+  if (!isProvider(provider)) return fail("Bitte einen KI-Anbieter wählen.");
+  const model = text(form, "model") || providerInfo(provider).defaultModel;
+  if (!isValidModel(model)) return fail("Bitte einen gültigen Modellnamen eingeben (aus der Liste des Anbieters).");
   const limit = Number(text(form, "daily_limit"));
   if (!Number.isInteger(limit) || limit < 0 || limit > 10000) return fail("Tageslimit: ganze Zahl von 0 bis 10000.");
   const lock = Number(text(form, "lock_minutes"));
   if (!Number.isInteger(lock) || lock < 1 || lock > 30) return fail("Sperrzeit: 1 bis 30 Minuten.");
   const supabase = await createClient();
   const { error } = await supabase.rpc("ai_save_settings", {
-    p_enabled: form.get("enabled") === "on", p_name: name, p_model: model, p_daily_limit: limit,
+    p_enabled: form.get("enabled") === "on", p_name: name, p_provider: provider, p_model: model, p_daily_limit: limit,
     p_instructions: text(form, "instructions").slice(0, 4000), p_lock_minutes: lock, p_clear_quota: form.get("clear_quota") === "on",
   });
   if (error) return fail(friendlyError(error.message));
