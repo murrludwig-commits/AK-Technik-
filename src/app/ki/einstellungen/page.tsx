@@ -12,6 +12,9 @@ import { forceReleaseLock, saveAiSettings, setUserLimit } from "../actions";
 import { ProviderModelFields } from "@/components/ai/ProviderModelFields";
 import { PROVIDERS, isProvider, providerInfo } from "@/lib/ai/provider-info";
 import { hasKey, listModels } from "@/lib/ai/providers";
+import { KnowledgeUpload } from "@/components/ai/KnowledgeUpload";
+import { requireSupabaseConfig } from "@/lib/env";
+import { deleteKnowledge, saveExtras } from "../wissen/actions";
 
 export const metadata: Metadata = { title: "KI-Einstellungen" };
 
@@ -47,6 +50,8 @@ async function AiSettings() {
   ]);
   if (!s) return <p className="notice notice--error">KI-Einstellungen konnten nicht geladen werden.</p>;
   const provider = isProvider(s.provider) ? s.provider : "gemini";
+  const { data: docs } = await supabase.from("knowledge_docs").select("id, title, mime, size_bytes, created_at").order("created_at", { ascending: false });
+  const { url: sbUrl, publishableKey } = requireSupabaseConfig();
   const keys = Object.fromEntries(PROVIDERS.map((p) => [p.key, hasKey(p.key)]));
   const modelLists = Object.fromEntries(await Promise.all(PROVIDERS.map(async (p) => {
     if (!keys[p.key]) return [p.key, [] as string[]];
@@ -94,6 +99,15 @@ async function AiSettings() {
         <div className={`kpi${errors.length ? " kpi--warn" : ""}`}><span className="kpi__label">Fehler 7 Tage</span><span className="kpi__value">{errors.length}</span></div>
       </section>
       <p className="muted" style={{ margin: 0, fontSize: 12 }}>Die genauen Kosten zeigt der Anbieter in deinem Konto. Hier stehen die verbrauchten Tokens als Anhaltspunkt.</p>
+
+      <section className="card" aria-labelledby="h-mode" style={{ borderColor: "var(--accent)" }}>
+        <h2 id="h-mode" className="card__title">Betriebsart</h2>
+        <ActionForm action={saveExtras} submitLabel="Betriebsart speichern">
+          <label className="check"><input type="radio" name="mode" value="befehle" defaultChecked={s.mode !== "ki"} /> <span><strong>Befehlsmodus – ohne KI-Schlüssel.</strong> Feste Befehle: Aufträge und Treffen anlegen, Übersichten, Geräte, Erinnerungen, Suche in Anleitungen, Soundboard. Kostenlos, kein Tageslimit nötig.</span></label>
+          <label className="check"><input type="radio" name="mode" value="ki" defaultChecked={s.mode === "ki"} /> <span><strong>Echte KI</strong> über den gewählten Anbieter (Schlüssel nötig). Versteht freie Sätze, fasst zusammen, wertet Bilder aus.</span></label>
+          <Field label="Signalpult-Fernbedienungs-Code (optional)" name="signalpult_code" defaultValue={s.signalpult_code ?? ""} placeholder="z. B. k3x9m2p7qa-4711" hint="Im Signalpult: Einstellungen → Fernbedienung erlauben. Dort steht der Code „kanal-1234“. Steuern dürfen Personen mit dem Recht „Soundboard steuern“." />
+        </ActionForm>
+      </section>
 
       <section className="card" aria-labelledby="h-keys">
         <h2 id="h-keys" className="card__title">KI-Anbieter und Schlüssel</h2>
@@ -190,6 +204,23 @@ async function AiSettings() {
           </ul>
         </section>
       )}
+      <section className="card" aria-labelledby="h-wissen">
+        <h2 id="h-wissen" className="card__title">Wissensablage (Anleitungen, Datenblätter)</h2>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>AK Info sucht darin Textstellen heraus („Was steht in der Anleitung zum Mischpult über …“). Eingescannte PDFs ohne Text können nicht durchsucht werden.</p>
+        <KnowledgeUpload supabaseUrl={sbUrl} supabaseKey={publishableKey} />
+        {(docs ?? []).length === 0 ? <p className="muted">Noch keine Dokumente.</p> : (
+          <ul className="list">
+            {(docs ?? []).map((d) => (
+              <li key={d.id} className="list__row">
+                <span>{d.title} <span className="muted" style={{ fontSize: 12 }}>· {dtFmt.format(new Date(d.created_at))}</span></span>
+                <ActionForm action={deleteKnowledge} submitLabel="Löschen" pendingLabel="…" variant="danger" className="form">
+                  <input type="hidden" name="doc_id" value={d.id} />
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }

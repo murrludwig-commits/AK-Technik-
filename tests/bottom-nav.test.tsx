@@ -13,18 +13,18 @@ function links() {
 describe("BottomNav", () => {
   it("zeigt einem Mitglied Dashboard, Inventar, Ausweis und Profil", () => {
     render(<BottomNav permissions={["inventory.view", "ai.use"]} isOwner={false} />);
-    expect(links()).toEqual(["Dashboard", "Inventar", "Ausweis", "Profil"]);
+    expect(links()).toEqual(["Dashboard", "Inventar", "Erinnerungen", "Ausweis", "Profil"]);
   });
 
   it("zeigt Benutzerverwaltung nur mit users.view und markiert die aktive Seite", () => {
     render(<BottomNav permissions={["users.view"]} isOwner={false} />);
-    expect(links()).toEqual(["Dashboard", "Ausweis", "Benutzer", "Profil"]);
+    expect(links()).toEqual(["Dashboard", "Erinnerungen", "Ausweis", "Benutzer", "Profil"]);
     expect(screen.getByRole("link", { name: "Benutzer" })).toHaveAttribute("aria-current", "page");
   });
 
   it("zeigt dem Owner alles, auch ohne einzelne Rechte", () => {
     render(<BottomNav permissions={[]} isOwner />);
-    expect(links()).toEqual(["Dashboard", "Chat", "Inventar", "Aufträge", "Kalender", "Aufgaben", "Ausweis", "Benutzer", "System", "Profil"]);
+    expect(links()).toEqual(["Dashboard", "Chat", "Inventar", "Aufträge", "Kalender", "Aufgaben", "Erinnerungen", "Ausweis", "Benutzer", "System", "Profil"]);
   });
 });
 

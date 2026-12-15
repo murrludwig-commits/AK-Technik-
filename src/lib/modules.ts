@@ -21,9 +21,11 @@ export type ModuleId =
   | "system"
   | "benutzer"
   | "profil"
-  | "telefonie";
+  | "telefonie"
+  | "erinnerungen";
 
 export type IconName =
+  | "bell"
   | "dashboard"
   | "orders"
   | "inventory"
@@ -65,6 +67,7 @@ export const MODULES: readonly AppModule[] = [
   { id: "auftraege", label: "Aufträge", description: "Aufträge und Veranstaltungen", href: "/auftraege", icon: "orders", phase: 3, available: true, primary: true, permission: "orders.view" },
   { id: "kalender", label: "Kalender", description: "AK-Technik-, Veranstaltungs- und Schuljahreskalender", href: "/kalender", icon: "calendar", phase: 3, available: true, primary: true, permission: "calendar.view" },
   { id: "aufgaben", label: "Aufgaben", description: "Aufgaben und Teams", href: "/aufgaben", icon: "tasks", phase: 4, available: true, primary: true, permission: "tasks.view" },
+  { id: "erinnerungen", label: "Erinnerungen", description: "Erinnerungen an Termine und Aufträge", href: "/erinnerungen", icon: "bell", phase: 5, available: true, primary: true },
   { id: "ausweise", label: "Ausweis", description: "Digitaler Mitarbeiterausweis und Ausweisprüfung", href: "/ausweis", icon: "badge", phase: 7, available: true, primary: true },
   { id: "benutzer", label: "Benutzer", description: "Benutzer, Rollen, Rechte und Einladungen", href: "/benutzer", icon: "users", phase: 1, available: true, primary: true, permission: "users.view" },
   { id: "system", label: "System", description: "Systemstatus und Protokolle", href: "/system", icon: "shield", phase: 0, available: true, primary: true, permission: "system.view" },
