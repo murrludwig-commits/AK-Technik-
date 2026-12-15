@@ -93,7 +93,7 @@ async function FileDetail({ params, searchParams }: { params: Promise<{ id: stri
         <div className="notice notice--error" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           Diese Datei liegt im Papierkorb.
           <ActionForm action={trashFile} submitLabel="Wiederherstellen" variant="secondary" className="form"><input type="hidden" name="file_id" value={id} /><input type="hidden" name="restore" value="1" /></ActionForm>
-          <ActionForm action={purgeFile} submitLabel="Endgültig löschen" variant="danger" className="form"><input type="hidden" name="file_id" value={id} /></ActionForm>
+          <ActionForm action={purgeFile} submitLabel="Endgültig löschen" variant="danger" className="form"><input type="hidden" name="file_id" value={id} /><input type="hidden" name="back" value="/dateien?bereich=papierkorb&ok=geloescht" /></ActionForm>
         </div>
       )}
 

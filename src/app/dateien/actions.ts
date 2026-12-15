@@ -91,7 +91,7 @@ export async function trashFile(_p: ActionResult, form: FormData): Promise<Actio
   if (error) return fail(friendlyError(error.message));
   revalidatePath("/dateien");
   revalidatePath(`/dateien/datei/${id.value}`);
-  if (!restore && text(form, "back")) redirect(back(form, "/dateien"));
+  if (text(form, "back")) redirect(back(form, "/dateien"));
   return ok(restore ? "Wiederhergestellt." : "In den Papierkorb gelegt.");
 }
 
@@ -111,7 +111,7 @@ export async function purgeFile(_p: ActionResult, form: FormData): Promise<Actio
   const { error } = await supabase.rpc("file_purge", { p_file: id.value });
   if (error) return fail(friendlyError(error.message));
   revalidatePath("/dateien");
-  return ok("Endgültig gelöscht.");
+  redirect(back(form, "/dateien?bereich=papierkorb&ok=geloescht"));
 }
 
 export async function restoreVersion(_p: ActionResult, form: FormData): Promise<ActionResult> {

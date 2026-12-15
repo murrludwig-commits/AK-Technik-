@@ -25,4 +25,8 @@ for (const who of ["owner", "admin", "mitglied"]) {
 }
 // Wissensablage (Ordner pro Datei)
 n += await clean("e2e-owner@test.invalid", "knowledge", async (sb) => ((await sb.storage.from("knowledge").list("")).data ?? []).map((f) => f.name));
+// Dateiverwaltung: Ordner pro Datei (jede Person sieht ihre lesbaren Dateien)
+for (const who of ["owner", "admin", "mitglied"]) {
+  n += await clean(`e2e-${who}@test.invalid`, "files", async (sb) => ((await sb.storage.from("files").list("", { limit: 1000 })).data ?? []).map((f) => f.name));
+}
 console.log("entfernt:", n);

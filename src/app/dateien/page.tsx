@@ -118,7 +118,10 @@ async function Files({ searchParams }: { searchParams: Search }) {
   const link = (o: Record<string, string>) => `/dateien?${new URLSearchParams({ bereich: area, ...(teamId && area === "team" ? { team: teamId } : {}), ...o })}`;
   const currentArea = here ? here.scope : area;
   const canEditFolder = (f: FolderRow) => f.scope !== "gemeinsam" || f.created_by === user.id || can(user, "files.manage");
-  const notices: Record<string, string> = { "ordner-papierkorb": `Ordner entfernt, ${sp.n ?? 0} Datei(en) liegen im Papierkorb.` };
+  const notices: Record<string, string> = {
+    "ordner-papierkorb": `Ordner entfernt, ${sp.n ?? 0} Datei(en) liegen im Papierkorb.`,
+    geloescht: "Endgültig gelöscht.", wiederhergestellt: "Wiederhergestellt.",
+  };
 
   return (
     <>
@@ -158,10 +161,10 @@ async function Files({ searchParams }: { searchParams: Search }) {
       )}
 
       <section className="card" aria-labelledby="h-list">
-        <div className="crumbs">
+        {!q && <div className="crumbs">
           <Link href={`/dateien?bereich=${currentArea === "team" ? "team" : currentArea}`}>{AREAS.find((a) => a.key === currentArea)?.label ?? "Dateien"}</Link>
           {crumbs.map((c) => <span key={c.id}>› <Link href={`/dateien?ordner=${c.id}`}>{c.name}</Link></span>)}
-        </div>
+        </div>}
         <h2 id="h-list" className="card__title">{q ? `Suchergebnisse für „${q}“` : here ? here.name : AREAS.find((a) => a.key === area)?.label}</h2>
 
         {target && !q && area !== "papierkorb" && <FileUpload target={target} supabaseUrl={url} supabaseKey={publishableKey} />}
@@ -186,6 +189,7 @@ async function Files({ searchParams }: { searchParams: Search }) {
                   <span style={{ display: "inline-flex", gap: 6, marginTop: 6 }}>
                     <ActionForm action={trashFile} submitLabel="Wiederherstellen" pendingLabel="…" variant="secondary" className="form">
                       <input type="hidden" name="file_id" value={f.id} /><input type="hidden" name="restore" value="1" />
+                      <input type="hidden" name="back" value="/dateien?bereich=papierkorb&ok=wiederhergestellt" />
                     </ActionForm>
                     <ActionForm action={purgeFile} submitLabel="Endgültig löschen" pendingLabel="…" variant="danger" className="form">
                       <input type="hidden" name="file_id" value={f.id} />
