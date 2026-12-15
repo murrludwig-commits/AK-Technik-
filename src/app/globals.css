@@ -445,6 +445,10 @@ h3 {
   background: var(--info-bg);
   color: #cffafe;
 }
+.notice--warn {
+  background: var(--warn-bg);
+  color: #fef3c7;
+}
 
 /* ---------------- Tabellen ---------------- */
 
@@ -2292,4 +2296,82 @@ a.kpi:hover {
   .sheet-backdrop {
     animation: none;
   }
+}
+
+/* ---------------- Vorlagen ---------------- */
+.form__section {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+.tpl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+.tpl-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.tpl-card__main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.tpl-card__title {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+.tpl-card__title:hover {
+  color: var(--accent);
+}
+.tpl-card__meta {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tpl-card__desc {
+  margin: 0;
+  font-size: 14px;
+}
+.tpl-card__fav .form__actions {
+  margin: 0;
+}
+.tpl-card__fav .btn {
+  white-space: nowrap;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.tpl-item-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.tpl-preview h3 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+}
+.tpl-preview p {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+}
+.tpl-preview ul {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+.tpl-preview li::before {
+  content: "☐ ";
+  color: var(--text-muted);
 }

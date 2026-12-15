@@ -55,7 +55,14 @@ export const QUICK_ACTIONS: Record<string, QuickAction[]> = {
   ausweise: [
     { label: "Ausweise prüfen", href: "/ausweis/pruefen", permission: "badges.manage" },
   ],
-  auftraege: [{ label: "Neuer Auftrag", href: "/auftraege/neu", permission: "orders.create", create: true }],
+  auftraege: [
+    { label: "Neuer Auftrag", href: "/auftraege/neu", permission: "orders.create", create: true },
+    { label: "Aus Vorlage anlegen", href: "/vorlagen?verwendung=auftrag", permission: "templates.use" },
+  ],
+  vorlagen: [
+    { label: "Neue Vorlage", href: "/vorlagen/neu", permission: "templates.use", create: true },
+    { label: "Favoriten", href: "/vorlagen?bereich=favoriten", permission: "templates.use" },
+  ],
   kalender: [{ label: "Neuer Termin", href: "/kalender/neu", permission: "calendar.edit", create: true }],
   aufgaben: [
     { label: "Neue Aufgabe", href: "/aufgaben/neu", permission: "tasks.manage", create: true },

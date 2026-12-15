@@ -41,7 +41,7 @@ describe("Untere Leiste", () => {
     render(<BottomNav permissions={[]} isOwner />);
     fireEvent.click(screen.getByRole("button", { name: "Mehr" }));
     const sheet = screen.getByRole("dialog", { name: "Alle Bereiche" });
-    expect(Array.from(sheet.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Aufträge", "Kalender", "Aufgaben", "Erinnerungen", "Dateien", "Benutzer", "System", "Profil"]);
+    expect(Array.from(sheet.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Aufträge", "Kalender", "Aufgaben", "Erinnerungen", "Dateien", "Vorlagen", "Benutzer", "System", "Profil"]);
   });
 
   it("speichert eine eigene Auswahl", () => {

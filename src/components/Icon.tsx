@@ -59,6 +59,12 @@ const PATHS: Record<IconName | "bolt" | "check" | "alert" | "x" | "more" | "cloc
       <path d="M14 3v6h6" />
     </>
   ),
+  templates: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 9h18M9 21V9" />
+    </>
+  ),
   stats: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   shield: <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" />,
   settings: (

@@ -305,4 +305,21 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Echte KI weiterhin wählbar: Gemini, Claude, OpenAI oder OpenRouter
 - Spotify: noch nicht – braucht Spotify-Premium und Entwickler-Registrierung
 
+✅ **Untere Leiste neu (15.12.2026)** – nach Vorbild der Claude-App
+- 4 feste Symbole (Standard: Start, Chat, Inventar, Ausweis) + „Mehr“, pro Gerät anpassbar; gleitende Kapsel
+- Gedrückt halten öffnet ein Schnellmenü (zuletzt geöffnet + Aktionen mit Recht), Wischen über die Leiste wechselt den Bereich
+- Seitenwechsel mit Übergängen (React ViewTransition), reduzierte Bewegung wird respektiert
+
+✅ **Phase 6 abgeschlossen (15.12.2026): Dateien und Vorlagen**
+- Dateien: siehe Teil 1 (Ordner, Freigaben, Versionen, Papierkorb, Speichergrenzen 50 MB/Person, 10 MB/Datei)
+- Vorlagen: 7 Vorlagenarten (vom Admin erweiterbar) mit Verwendung Auftrag, Checkliste, Nachricht oder Dokument
+- Gemeinsame Bibliothek mit **Admin-Freigabe** (Änderungen ohne Freigaberecht gehen erneut zur Freigabe), private Vorlagen, Favoriten, Suche, Archiv
+- Jede Speicherung ist eine Version; ältere Versionen wiederherstellbar
+- **Auftrag aus Vorlage** (Datum + optional Uhrzeit/Titel/Ort → Auftrag mit Zeiten, Auf-/Abbau, Checkliste, Geräte; belegte Geräte werden gemeldet)
+- **Vorlage aus Auftrag**, Checkliste aus Vorlage in Auftrag übernehmen, Nachrichtenvorlage in Chat senden
+- Export: Drucken/PDF, Word (.doc), Text; AK Info: „Lege einen Auftrag aus Vorlage … am … an“
+- Neue Rechte: templates.use (alle Mitglieder), templates.manage (Mitarbeiter, Admins), templates.approve (Admins)
+- Tests: Datenbanktests (`supabase/tests/vorlagen_test.sql`), 176 Unit-Tests, 34 Browser-Prüfungen (`tests/e2e/vorlagen.e2e.cjs`)
+- Später: Vorlagen per KI erstellen/verbessern (§9.5, braucht KI-Schlüssel), Excel-Export, Ausweisvorlagen (Phase 7)
+
 **Offen: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).

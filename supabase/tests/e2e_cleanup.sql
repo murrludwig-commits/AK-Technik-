@@ -2,6 +2,8 @@
 -- Vorher alle Dateien (Fotos, Chat-Dateien, Wissensablage) mit tests/e2e/fotos-aufraeumen.mjs entfernen (Storage erlaubt kein Löschen per SQL).
 -- Schaltet den Schreibschutz des Protokolls kurz ab – niemals auf Produktivdaten ausführen.
 begin;
+delete from public.templates where true;
+delete from public.template_types where label not in ('Auftragsvorlage', 'Veranstaltungsformular', 'Checkliste', 'Wartungsvorlage', 'Reparaturvorlage', 'Protokollvorlage', 'Nachrichtenvorlage');
 delete from public.files where true;
 delete from public.folders where true;
 delete from public.file_quotas where true;

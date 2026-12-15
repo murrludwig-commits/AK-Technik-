@@ -7,6 +7,7 @@ import { statusLabel } from "@/lib/orders";
 import { taskStatusLabel, TASK_DONE } from "@/lib/tasks";
 import { addDays, berlinDay, berlinLocalToIso } from "@/lib/time";
 import type { Tool } from "@/lib/ai/tools";
+import { templateNameFrom } from "@/lib/templates";
 import { detectIntent, matchScore, parseCreate, parseReminder, type Range, type SoundAction } from "./parse";
 
 /**
@@ -30,6 +31,7 @@ const noRight = (what: string) => ({ text: `Dafür fehlt dir das Recht (${what})
 
 const EXAMPLES = [
   "„Lege einen Auftrag Frühlingskonzert am 20.3. um 18 Uhr in der Aula an, wir brauchen 4 Mikrofone und das Mischpult, dabei sind Mia und Max“",
+  "„Lege einen Auftrag aus Vorlage Schulkonzert am 20.3. an, dabei sind Mia und Max“",
   "„Trag ein Treffen für alle am Donnerstag um 14 Uhr im Musiksaal ein“",
   "„Welche Termine haben wir nächste Woche?“",
   "„Welche Geräte sind defekt?“ · „Sind noch Mikrofone frei?“ · „Wo ist das Mischpult?“",
@@ -41,6 +43,7 @@ const EXAMPLES = [
 function help(user: CurrentUser): string {
   const lines = [
     can(user, "orders.create") || can(user, "calendar.edit") ? "Aufträge und Treffen anlegen – mit Datum, Uhrzeit, Ort, benötigten Geräten und Personen. Alle Genannten werden benachrichtigt, Erinnerungen laufen automatisch." : null,
+    can(user, "orders.create") && can(user, "templates.use") ? "Aufträge aus einer Vorlage anlegen („aus Vorlage …“) – Checkliste, Geräte und Zeiten kommen aus der Vorlage" : null,
     "Termine, Aufträge, Aufgaben und Erinnerungen anzeigen (heute, morgen, diese/nächste Woche …)",
     can(user, "inventory.view") ? "Geräte suchen, freie Geräte prüfen, defekte Geräte auflisten" : null,
     "Erinnerungen anlegen („erinnere mich …“)",
@@ -209,7 +212,10 @@ function resolvePeople(textPart: string, members: Member[]): { found: Member[]; 
   return { found: [...found.values()], ambiguous, unknown };
 }
 
-async function proposeCreate(text: string, today: string, { supabase, user }: Ctx): Promise<CommandResult> {
+async function proposeCreate(text: string, today: string, ctx: Ctx): Promise<CommandResult> {
+  const tplName = templateNameFrom(text);
+  if (tplName) return proposeFromTemplate(tplName, text, today, ctx);
+  const { supabase, user } = ctx;
   const p = parseCreate(text, today);
   if (p.kind === "auftrag" && !can(user, "orders.create")) return noRight("orders.create");
   if (p.kind === "termin" && !can(user, "calendar.edit")) return noRight("calendar.edit");
@@ -269,6 +275,55 @@ async function proposeCreate(text: string, today: string, { supabase, user }: Ct
         art: p.kind, termin_art: p.eventKind, titel: p.title, beginn: startIso, ende: endIso, ort: p.location ?? "",
         personen: people.found.map((m) => m.id), geraete: items, fuer_alle: p.forAll,
       },
+    },
+  };
+}
+
+interface TemplateHit { id: string; title: string; start_time: string | null; location: string | null }
+
+/** „Lege einen Auftrag aus Vorlage Schulkonzert am 20.3. an“ – nutzt eine freigegebene Auftragsvorlage. */
+async function proposeFromTemplate(name: string, text: string, today: string, { supabase, user }: Ctx): Promise<CommandResult> {
+  if (!can(user, "orders.create")) return noRight("orders.create");
+  if (!can(user, "templates.use")) return noRight("templates.use");
+  const { data } = await supabase.rpc("find_order_templates", { p_q: name });
+  const hits = (data ?? []) as TemplateHit[];
+  if (!hits.length) return { text: `Ich habe keine freigegebene Auftragsvorlage „${name}“ gefunden. Unter Vorlagen siehst du alle, die es gibt.` };
+  const exact = hits.filter((h) => h.title.toLowerCase() === name.toLowerCase());
+  if (!exact.length && hits.length > 1) return { text: `Welche Vorlage meinst du? ${hits.map((h) => `„${h.title}“`).join(", ")}. Bitte schreib den Satz mit dem genauen Namen noch einmal.` };
+  const tpl = exact[0] ?? hits[0];
+
+  const p = parseCreate(text, today);
+  const start = p.start ?? tpl.start_time;
+  const missing: string[] = [];
+  if (!p.date) missing.push("ein Datum (z. B. „am 20.3.“ oder „nächsten Freitag“)");
+  if (!start) missing.push("eine Uhrzeit (die Vorlage hat keine, z. B. „um 18 Uhr“)");
+  if (missing.length) return { text: `Für die Vorlage „${tpl.title}“ brauche ich noch ${missing.join(" und ")}. Bitte schreib den ganzen Satz noch einmal.` };
+  const startIso = berlinLocalToIso(`${p.date}T${start}`)!;
+  if (Date.parse(startIso) < Date.now()) return { text: `Der ${longFmt.format(new Date(startIso))} Uhr liegt in der Vergangenheit. Bitte nenne ein späteres Datum.` };
+
+  const { data: memberRows } = await supabase.rpc("active_members");
+  const members = (memberRows ?? []) as Member[];
+  const people = p.peopleText ? resolvePeople(p.peopleText, members) : { found: [], ambiguous: [], unknown: [] };
+  if (people.ambiguous.length) {
+    const a = people.ambiguous[0];
+    return { text: `Wen meinst du mit „${a.word}“? ${a.options.map((o) => o.name).join(" oder ")}? Bitte schreib den Satz mit dem vollen Namen noch einmal.` };
+  }
+  const ort = p.location ?? "";
+  const lines = [
+    `Auftrag „${tpl.title}“ aus der Vorlage`,
+    `${longFmt.format(new Date(startIso))} Uhr${p.start ? "" : " (Uhrzeit aus der Vorlage)"}`,
+    `Ort: ${ort || tpl.location || "aus der Vorlage (keiner angegeben)"}`,
+    "Aus der Vorlage: Dauer, Auf- und Abbau, Beschreibung, Checkliste und Geräte (belegte Geräte werden gemeldet)",
+    people.found.length ? `Dabei: ${people.found.map((m) => m.name).join(", ")}` : "Noch niemand eingeteilt",
+    people.unknown.length ? `Unbekannte Personen (werden übergangen): ${people.unknown.join(", ")}` : null,
+    `Danach: Kalendereintrag, Nachricht an ${people.found.length ? "die Genannten" : "die Beteiligten"}, Erinnerungen 1 Woche, 1 Tag und 1 Stunde vorher.`,
+  ].filter(Boolean) as string[];
+  return {
+    text: "Ich habe Folgendes verstanden. Soll ich den Auftrag so anlegen?",
+    proposal: {
+      tool: "auftrag_aus_vorlage",
+      summary: lines.join("\n"),
+      args: { vorlage_id: tpl.id, vorlage: tpl.title, datum: p.date, uhrzeit: p.start ?? "", ort, personen: people.found.map((m) => m.id) },
     },
   };
 }
@@ -334,6 +389,38 @@ export const COMMAND_TOOLS: Tool[] = [
         }
       }
       return { ok: true, message: `${art === "auftrag" ? "Auftrag" : "Termin"} angelegt, Beteiligte benachrichtigt, Erinnerungen geplant.${notes.length ? ` Hinweise: ${notes.join("; ")}` : ""}`, link };
+    },
+  },
+  {
+    kind: "write",
+    permission: "ai.use",
+    decl: { name: "auftrag_aus_vorlage", description: "Befehlsmodus: Auftrag aus einer freigegebenen Auftragsvorlage anlegen.", parameters: { type: "object", properties: {} } },
+    async prepare() { return { ok: false, error: "Nur im Befehlsmodus." }; },
+    async execute(a, { supabase, user }) {
+      if (!can(user, "orders.create")) return { ok: false, error: "Dafür fehlt dir das Recht orders.create." };
+      if (!isUuid(a.vorlage_id)) return { ok: false, error: "Ungültige Vorlage." };
+      const datum = String(a.datum ?? "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) return { ok: false, error: "Ungültiges Datum." };
+      const uhrzeit = String(a.uhrzeit ?? "");
+      const ort = String(a.ort ?? "").slice(0, 120);
+      const personen = (Array.isArray(a.personen) ? a.personen : []).filter(isUuid);
+      const { data, error } = await supabase.rpc("order_from_template", { p_template: a.vorlage_id, p: { date: datum, start_time: uhrzeit, location: ort } });
+      if (error) return { ok: false, error: error.message };
+      const r = data as { order_id: string; notes: string[] };
+      const notes = [...r.notes];
+      for (const pid of personen) {
+        const { error: e } = await supabase.rpc("set_order_member", { p_order: r.order_id, p_user: pid, p_task: null, p_remove: false });
+        if (e) notes.push(`Person nicht eingetragen: ${e.message}`);
+      }
+      if (can(user, "chat.use")) {
+        const { data: o } = await supabase.from("orders").select("title, starts_at, location").eq("id", r.order_id).maybeSingle();
+        const { data: conv } = await supabase.rpc("chat_for", { p_kind: "auftrag", p_ref: r.order_id });
+        if (o && conv) {
+          const names = personen.length ? ` Dabei: ${(await namesOf(supabase, personen)).join(", ")}.` : "";
+          await supabase.rpc("chat_send", { p_conv: conv, p_body: `📅 ${longFmt.format(new Date(o.starts_at))} Uhr: ${o.title}${o.location ? ` (${o.location})` : ""}.${names}`, p_reply_to: null, p_attachment: null });
+        }
+      }
+      return { ok: true, message: `Auftrag aus der Vorlage „${String(a.vorlage ?? "")}“ angelegt, Beteiligte benachrichtigt, Erinnerungen geplant.${notes.length ? ` Hinweise: ${notes.join("; ")}` : ""}`, link: `/auftraege/${r.order_id}` };
     },
   },
   {

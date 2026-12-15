@@ -35,6 +35,7 @@ async function NewOrder() {
           <p className="eyebrow" style={{ margin: 0 }}><Link href="/auftraege">Aufträge</Link></p>
           <h1 className="page-title">Neuer Auftrag</h1>
         </div>
+        {can(user, "templates.use") && <Link href="/vorlagen?verwendung=auftrag" className="btn">Aus Vorlage anlegen</Link>}
       </header>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>
         Auftragsnummer und Kalendereinträge werden automatisch erstellt. Team, Geräte und Checkliste fügst du danach auf der Auftragsseite hinzu.

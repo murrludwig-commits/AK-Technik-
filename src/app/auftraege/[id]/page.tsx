@@ -20,6 +20,7 @@ import {
   addChecklistItem, addMember, duplicateOrder, releaseItem, removeChecklistItem, removeMember,
   reserveItem, saveReport, setStatus, toggleChecklistItem,
 } from "../actions";
+import { checklistFromTemplate, templateFromOrder } from "@/app/vorlagen/actions";
 
 export const metadata: Metadata = { title: "Auftrag" };
 
@@ -34,6 +35,7 @@ const NOTICES: Record<string, string> = {
   team: "Teammitglied entfernt.",
   freigegeben: "Reservierung aufgehoben.",
   kopiert: "Auftrag dupliziert. Bitte Zeiten prüfen und anpassen.",
+  vorlage: "Auftrag aus der Vorlage angelegt: Checkliste und Geräte übernommen, im Kalender eingetragen.",
 };
 
 const HISTORY: Record<string, (d: Record<string, unknown>) => string> = {
@@ -49,9 +51,10 @@ const HISTORY: Record<string, (d: Record<string, unknown>) => string> = {
   checklist_reopened: (d) => `Checkliste: „${d.punkt}“ wieder offen`,
   checklist_removed: (d) => `Checkliste: „${d.punkt}“ entfernt`,
   report: () => "Abschlussbericht gespeichert",
+  from_template: (d) => `Aus Vorlage „${d.vorlage}“ (Version ${d.version}) angelegt`,
 };
 
-type Search = Promise<{ ok?: string }>;
+type Search = Promise<{ ok?: string; h?: string }>;
 
 export default function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Search }) {
   return (
@@ -73,7 +76,9 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
   const user = await requireUser();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const notice = NOTICES[(await searchParams).ok ?? ""];
+  const sp = await searchParams;
+  const notice = NOTICES[sp.ok ?? ""];
+  const hint = sp.ok === "vorlage" && sp.h ? sp.h.slice(0, 600) : "";
 
   const supabase = await createClient();
   const { data: order } = await supabase.from("orders").select("*, type:order_types(name)").eq("id", id).maybeSingle();
@@ -91,6 +96,14 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
       ? supabase.from("items").select("id, name, inventory_number, quantity").is("archived_at", null).order("name").limit(1000)
       : Promise.resolve({ data: [] as { id: string; name: string; inventory_number: string; quantity: number }[] }),
   ]);
+
+  const { data: tplRows } = can(user, "templates.use")
+    ? await supabase.from("templates").select("id, title, content, type:template_types!inner(kind)")
+        .in("type.kind", ["checkliste", "dokument"]).eq("status", "freigegeben").is("archived_at", null).order("title").limit(100)
+    : { data: [] };
+  const checklistTemplates = ((tplRows ?? []) as unknown as { id: string; title: string; content: { checklist?: string[] } }[])
+    .map((t) => ({ id: t.id, title: t.title, count: t.content?.checklist?.length ?? 0 }))
+    .filter((t) => t.count > 0);
 
   const ids = [...new Set([order.lead_id, ...(members ?? []).map((m) => m.user_id), ...(history ?? []).map((h) => h.actor_id), ...(checklist ?? []).map((c) => c.done_by)].filter(Boolean))] as string[];
   const choiceName = new Map(((memberChoices ?? []) as { id: string; name: string }[]).map((m) => [m.id, m.name]));
@@ -133,6 +146,7 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
       </header>
 
       {notice && <p role="status" className="notice notice--ok">{notice}</p>}
+      {hint && <p className="notice notice--warn">Nicht reserviert: {hint}</p>}
 
       <ol aria-label="Auftragsablauf" className="stepper">
         {ORDER_FLOW.map((s, i) => (
@@ -321,6 +335,15 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
               <Field label="Neuer Punkt" name="text" required maxLength={200} hint="z. B. „Funkfrequenzen prüfen“" />
             </ActionForm>
           )}
+          {canTick && !closed && checklistTemplates.length > 0 && (
+            <ActionForm action={checklistFromTemplate} submitLabel="Aus Vorlage übernehmen" variant="secondary" className="form no-print">
+              <input type="hidden" name="order_id" value={order.id} />
+              <SelectField label="Checkliste aus Vorlage" name="template_id" required defaultValue="">
+                <option value="" disabled>– Vorlage wählen –</option>
+                {checklistTemplates.map((t) => <option key={t.id} value={t.id}>{t.title} ({t.count} Punkte)</option>)}
+              </SelectField>
+            </ActionForm>
+          )}
         </section>
       </div>
 
@@ -365,7 +388,26 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
               {order.problems && <p className="text-soft" style={{ margin: 0, whiteSpace: "pre-line" }}><strong>Probleme:</strong> {order.problems}</p>}
             </>
           )}
-          <p className="muted" style={{ margin: 0, fontSize: 12 }}>Fotos, Dateien und Unterschriften kommen mit dem Dateimodul (Phase 6).</p>
+          <p className="muted" style={{ margin: 0, fontSize: 12 }}>Fotos und Dateien hängst du unter „Dateien“ an. Digitale Unterschriften kommen in einem späteren Schritt.</p>
+        </section>
+      )}
+
+      {can(user, "templates.use") && (
+        <section className="card no-print" aria-labelledby="h-als-vorlage">
+          <h2 id="h-als-vorlage" className="card__title">Als Vorlage speichern</h2>
+          <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>Übernimmt Zeiten (Uhrzeit, Dauer, Auf- und Abbau), Beschreibung, Anforderungen, Aufbauplan, Checkliste und reservierte Geräte – ohne Datum und ohne Team.</p>
+          <ActionForm action={templateFromOrder} submitLabel="Vorlage erstellen" variant="secondary">
+            <input type="hidden" name="order_id" value={order.id} />
+            <div className="form__row">
+              <Field label="Name der Vorlage" name="title" maxLength={120} placeholder={order.title} />
+              {(can(user, "templates.manage") || can(user, "templates.approve")) ? (
+                <SelectField label="Sichtbar für" name="scope" defaultValue="privat">
+                  <option value="privat">Nur mich</option>
+                  <option value="gemeinsam">Alle im AK{can(user, "templates.approve") ? "" : " (nach Freigabe)"}</option>
+                </SelectField>
+              ) : <input type="hidden" name="scope" value="privat" />}
+            </div>
+          </ActionForm>
         </section>
       )}
 

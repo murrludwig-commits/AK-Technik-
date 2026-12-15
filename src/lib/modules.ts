@@ -9,6 +9,7 @@
 
 export type ModuleId =
   | "dashboard"
+  | "vorlagen"
   | "auftraege"
   | "inventar"
   | "kalender"
@@ -26,6 +27,7 @@ export type ModuleId =
 
 export type IconName =
   | "bell"
+  | "templates"
   | "dashboard"
   | "orders"
   | "inventory"
@@ -69,6 +71,7 @@ export const MODULES: readonly AppModule[] = [
   { id: "aufgaben", label: "Aufgaben", description: "Aufgaben und Teams", href: "/aufgaben", icon: "tasks", phase: 4, available: true, primary: true, permission: "tasks.view" },
   { id: "erinnerungen", label: "Erinnerungen", description: "Erinnerungen an Termine und Aufträge", href: "/erinnerungen", icon: "bell", phase: 5, available: true, primary: true },
   { id: "dateien", label: "Dateien", description: "Dateien, Dokumente und Vorlagen", href: "/dateien", icon: "files", phase: 6, available: true, primary: true, permission: "files.use" },
+  { id: "vorlagen", label: "Vorlagen", description: "Auftrags-, Checklisten-, Nachrichten- und Dokumentvorlagen", href: "/vorlagen", icon: "templates", phase: 6, available: true, primary: true, permission: "templates.use" },
   { id: "ausweise", label: "Ausweis", description: "Digitaler Mitarbeiterausweis und Ausweisprüfung", href: "/ausweis", icon: "badge", phase: 7, available: true, primary: true },
   { id: "benutzer", label: "Benutzer", description: "Benutzer, Rollen, Rechte und Einladungen", href: "/benutzer", icon: "users", phase: 1, available: true, primary: true, permission: "users.view" },
   { id: "system", label: "System", description: "Systemstatus und Protokolle", href: "/system", icon: "shield", phase: 0, available: true, primary: true, permission: "system.view" },
