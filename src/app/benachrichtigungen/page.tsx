@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { NotificationLink } from "@/components/chat/NotificationLink";
+import { PushToggle } from "@/components/chat/PushToggle";
 import { ActionForm } from "@/components/form/ActionForm";
 import { Field } from "@/components/form/Field";
 import { can, requireUser } from "@/lib/auth";
@@ -60,6 +61,10 @@ async function Notifications() {
       </section>
 
       <div className="grid">
+        <section className="card" aria-labelledby="h-push">
+          <h2 id="h-push" className="card__title">Push-Meldungen aufs Handy</h2>
+          <PushToggle />
+        </section>
         <section className="card" aria-labelledby="h-settings">
           <h2 id="h-settings" className="card__title">Was möchtest du gemeldet bekommen?</h2>
           <ActionForm action={saveSettings} submitLabel="Einstellungen speichern">
