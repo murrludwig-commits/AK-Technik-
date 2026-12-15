@@ -24,6 +24,13 @@ describe("BottomNav", () => {
 
   it("zeigt dem Owner alles, auch ohne einzelne Rechte", () => {
     render(<BottomNav permissions={[]} isOwner />);
-    expect(links()).toEqual(["Dashboard", "Inventar", "Aufträge", "Kalender", "Aufgaben", "Ausweis", "Benutzer", "System", "Profil"]);
+    expect(links()).toEqual(["Dashboard", "Chat", "Inventar", "Aufträge", "Kalender", "Aufgaben", "Ausweis", "Benutzer", "System", "Profil"]);
+  });
+});
+
+describe("BottomNav – Zähler", () => {
+  it("zeigt ungelesene Benachrichtigungen am Chat", () => {
+    render(<BottomNav permissions={["chat.use"]} isOwner={false} badges={{ chat: 3 }} />);
+    expect(screen.getByLabelText("3 ungelesen")).toBeTruthy();
   });
 });

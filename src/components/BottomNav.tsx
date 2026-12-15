@@ -14,7 +14,7 @@ const PHONE_VISIBLE = 4;
  * Zeigt nur fertige Module, für die der Benutzer das nötige Recht hat.
  * Auf Handys (bis 600 px) werden bei mehr als fünf Punkten die übrigen in „Mehr“ gesammelt.
  */
-export function BottomNav({ permissions, isOwner }: { permissions: string[]; isOwner: boolean }) {
+export function BottomNav({ permissions, isOwner, badges = {} }: { permissions: string[]; isOwner: boolean; badges?: Record<string, number> }) {
   const pathname = usePathname();
   const granted = new Set(permissions);
   const items = navigationModules((p) => isOwner || granted.has(p), MODULES);
@@ -54,6 +54,9 @@ export function BottomNav({ permissions, isOwner }: { permissions: string[]; isO
               <Link href={m.href} className="bottom-nav__link" aria-current={active ? "page" : undefined}>
                 <Icon name={m.icon} size={22} />
                 <span>{m.label}</span>
+                {(badges[m.id] ?? 0) > 0 && (
+                  <span className="bottom-nav__badge" aria-label={`${badges[m.id]} ungelesen`}>{badges[m.id] > 99 ? "99+" : badges[m.id]}</span>
+                )}
               </Link>
             </li>
           );

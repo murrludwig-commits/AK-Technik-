@@ -60,6 +60,7 @@ export interface AppModule {
 
 export const MODULES: readonly AppModule[] = [
   { id: "dashboard", label: "Dashboard", description: "Startseite mit Überblick", href: "/", icon: "dashboard", phase: 0, available: true, primary: true },
+  { id: "chat", label: "Chat", description: "Chats und Benachrichtigungen", href: "/chat", icon: "chat", phase: 5, available: true, primary: true, permission: "chat.use" },
   { id: "inventar", label: "Inventar", description: "Geräte, Lager, Ausleihe, Scannen", href: "/inventar", icon: "inventory", phase: 2, available: true, primary: true, permission: "inventory.view" },
   { id: "auftraege", label: "Aufträge", description: "Aufträge und Veranstaltungen", href: "/auftraege", icon: "orders", phase: 3, available: true, primary: true, permission: "orders.view" },
   { id: "kalender", label: "Kalender", description: "AK-Technik-, Veranstaltungs- und Schuljahreskalender", href: "/kalender", icon: "calendar", phase: 3, available: true, primary: true, permission: "calendar.view" },
@@ -68,7 +69,6 @@ export const MODULES: readonly AppModule[] = [
   { id: "benutzer", label: "Benutzer", description: "Benutzer, Rollen, Rechte und Einladungen", href: "/benutzer", icon: "users", phase: 1, available: true, primary: true, permission: "users.view" },
   { id: "system", label: "System", description: "Systemstatus und Protokolle", href: "/system", icon: "shield", phase: 0, available: true, primary: true, permission: "system.view" },
   { id: "profil", label: "Profil", description: "Eigene Daten, Passwort, Abmelden", href: "/profil", icon: "user", phase: 1, available: true, primary: true },
-  { id: "chat", label: "Chat", description: "Chats und Benachrichtigungen", href: "/chat", icon: "chat", phase: 5, available: false, primary: true },
   { id: "dateien", label: "Dateien", description: "Dateien, Dokumente und Vorlagen", href: "/dateien", icon: "files", phase: 6, available: false, primary: false },
   { id: "ki", label: "AK Info", description: "KI-Assistent (Sprechblase rechts unten)", href: "/ki", icon: "ai", phase: 8, available: true, primary: false, permission: "ai.use" },
   { id: "statistik", label: "Statistiken", description: "Auswertungen und Berichte", href: "/statistik", icon: "stats", phase: 9, available: false, primary: false, permission: "stats.view" },

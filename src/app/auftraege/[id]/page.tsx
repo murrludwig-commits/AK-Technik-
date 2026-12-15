@@ -12,6 +12,7 @@ import { PriorityChip, StatusChip } from "@/components/orders/Badges";
 import { can, requireUser } from "@/lib/auth";
 import { CLOSED_STATUS, ORDER_FLOW, ORDER_STATUS, TONE_CLASS, nextStatus, statusLabel } from "@/lib/orders";
 import { taskStatusLabel, taskStatusTone } from "@/lib/tasks";
+import { openChatFor } from "@/app/chat/actions";
 import { createClient } from "@/lib/supabase/server";
 import { fullName } from "@/lib/types";
 import {
@@ -121,6 +122,12 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
           <PriorityChip priority={order.priority} />
           {edit && <Link href={`/auftraege/${order.id}/bearbeiten`} className="btn">Bearbeiten</Link>}
           <PrintButton label="PDF / Drucken" />
+          {can(user, "chat.use") && (edit || order.lead_id === user.id || (members ?? []).some((m) => m.user_id === user.id)) && (
+            <ActionForm action={openChatFor} submitLabel="Auftragschat" pendingLabel="…" variant="secondary" className="form no-print">
+              <input type="hidden" name="kind" value="auftrag" />
+              <input type="hidden" name="ref" value={order.id} />
+            </ActionForm>
+          )}
         </div>
       </header>
 

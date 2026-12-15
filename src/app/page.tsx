@@ -50,6 +50,10 @@ async function Dashboard() {
           </Suspense>
         )}
 
+        <Suspense fallback={null}>
+          <NotificationsCard />
+        </Suspense>
+
         {(can(user, "tasks.view") || can(user, "tasks.manage")) && (
           <Suspense fallback={null}>
             <MyTasksCard userId={user.id} />
@@ -143,6 +147,37 @@ async function MyTasksCard({ userId }: { userId: string }) {
             </li>
           ))}
         </ul>
+      )}
+    </section>
+  );
+}
+
+/** Die neuesten ungelesenen Benachrichtigungen (echte Daten). */
+async function NotificationsCard() {
+  const supabase = await createClient();
+  const { data, count } = await supabase.from("notifications")
+    .select("id, title, body, link", { count: "exact" })
+    .is("read_at", null)
+    .order("created_at", { ascending: false })
+    .limit(3);
+  return (
+    <section className="card" aria-labelledby="h-notif">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <h2 id="h-notif" className="card__title">Benachrichtigungen</h2>
+        <Link href="/benachrichtigungen" style={{ fontSize: 14 }}>Alle</Link>
+      </div>
+      {!count ? <p className="muted" style={{ margin: 0 }}>Keine neuen Benachrichtigungen.</p> : (
+        <>
+          <p className="text-soft" style={{ margin: 0 }}>{count === 1 ? "1 neue Benachrichtigung" : `${count} neue Benachrichtigungen`}</p>
+          <ul className="list">
+            {(data ?? []).map((n) => (
+              <li key={n.id} className="list__row" style={{ display: "block" }}>
+                <Link href={n.link ?? "/benachrichtigungen"}>{n.title}</Link>
+                {n.body && <div className="muted" style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n.body}</div>}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

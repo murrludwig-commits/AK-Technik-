@@ -9,6 +9,7 @@ import { can, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { TASK_DONE } from "@/lib/tasks";
 import { deleteTeam, saveTeam, setTeamMember } from "../actions";
+import { openChatFor } from "@/app/chat/actions";
 
 export const metadata: Metadata = { title: "Teams" };
 
@@ -53,6 +54,12 @@ async function Teams() {
               <h2 className="card__title">{team.name}</h2>
               {team.description && <p className="muted">{team.description}</p>}
               <p><Link href={`/aufgaben?ansicht=liste&filter=alle&team=${team.id}`}>{openCount(team.id)} offene Aufgaben</Link></p>
+              {can(user, "chat.use") && (manager || inTeam.has(user.id)) && (
+                <ActionForm action={openChatFor} submitLabel="Teamchat öffnen" pendingLabel="…" variant="secondary">
+                  <input type="hidden" name="kind" value="team" />
+                  <input type="hidden" name="ref" value={team.id} />
+                </ActionForm>
+              )}
               <ul className="list">
                 {tm.length === 0 && <li className="list__row muted">Keine Mitglieder.</li>}
                 {tm.map((m) => (
