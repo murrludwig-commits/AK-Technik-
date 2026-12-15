@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { can, getCurrentUser, type CurrentUser } from "@/lib/auth";
 import type { GeminiContent, GeminiPart } from "@/lib/ai/gemini";
 import { generateWith, isValidModel, providerInfo } from "@/lib/ai/providers";
+import { runCommand } from "@/lib/commands/engine";
 import { isProvider, type ProviderKey } from "@/lib/ai/provider-info";
 import { findTool, systemPrompt, toolsFor } from "@/lib/ai/tools";
 import { NOTE_PREFIX, classifyAiError, type AiStatus, type AskResult, type ChatMessage, type ChatProposal } from "@/lib/ai/types";
@@ -109,6 +110,10 @@ export async function askAkInfo(form: FormData): Promise<AskResult> {
   }
 
   const supabase = await createClient();
+  const { data: modeInfo } = await supabase.rpc("ai_mode");
+  const mi = modeInfo as { mode: string; enabled: boolean } | null;
+  if (mi && !mi.enabled) return { ...empty, conversationId, error: "AK Info ist derzeit ausgeschaltet.", errorKind: "off" };
+  if (mi?.mode === "befehle") return askCommandMode(user, question, conversationId, Boolean(attachment));
   const { data: begin, error: beginError } = await supabase.rpc("ai_begin_request");
   if (beginError) {
     const { data: st } = await supabase.rpc("ai_status");
@@ -280,4 +285,29 @@ export async function forceReleaseLock(): Promise<ActionResult> {
   if (error) return fail(friendlyError(error.message));
   revalidatePath("/ki/einstellungen");
   return ok("Sperre aufgehoben.");
+}
+
+/** Befehlsmodus (ohne KI-Schlüssel): feste Befehle, kein Tageslimit und keine Sperre nötig. */
+async function askCommandMode(user: CurrentUser, question: string, conversationId: string | null, hadAttachment: boolean): Promise<AskResult> {
+  const supabase = await createClient();
+  const { data: convId, error: saveErr } = await supabase.rpc("ai_save_message", { p_conversation: conversationId, p_role: "user", p_content: [{ text: question }], p_display: question });
+  if (saveErr) return { ok: false, conversationId, messages: [], proposals: [], error: friendlyError(saveErr.message), errorKind: "other" };
+  const conv = convId as string;
+  const res = await runCommand(question, { supabase, user, now: new Date() });
+  let text = hadAttachment ? `Anhänge kann ich im Befehlsmodus nicht auswerten – dafür braucht es eine echte KI.\n\n${res.text}` : res.text;
+  const proposals: ChatProposal[] = [];
+  let sound: AskResult["sound"];
+  if (res.proposal) {
+    const { data: actId, error } = await supabase.rpc("ai_propose_action", { p_conversation: conv, p_tool: res.proposal.tool, p_args: res.proposal.args, p_summary: res.proposal.summary });
+    if (error) text = `Der Vorschlag konnte nicht gespeichert werden: ${friendlyError(error.message)}`;
+    else proposals.push({ id: actId as string, summary: res.proposal.summary, status: "vorgeschlagen" });
+  }
+  if (res.sound) {
+    const { data: code } = await supabase.rpc("signalpult_code");
+    if (code) sound = { action: res.sound, code: code as string };
+    else text = "Für die Fernbedienung ist noch kein Signalpult-Code eingetragen. Der Owner trägt ihn unter AK Info → Einstellungen ein (im Signalpult unter „Fernbedienung erlauben“).";
+  }
+  if (text) await supabase.rpc("ai_save_message", { p_conversation: conv, p_role: "model", p_content: [{ text }], p_display: text });
+  const { data: st } = await supabase.rpc("ai_status");
+  return { ok: true, conversationId: conv, messages: text ? [{ id: `c${Date.now()}`, role: "assistant", text }] : [], proposals, status: st as AiStatus, sound, mode: "befehle" };
 }

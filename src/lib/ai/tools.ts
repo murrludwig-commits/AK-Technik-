@@ -7,6 +7,7 @@ import { PRIORITIES, statusLabel } from "@/lib/orders";
 import { TASK_DONE, taskStatusLabel } from "@/lib/tasks";
 import { berlinLocalToIso, isoToBerlinLocal } from "@/lib/time";
 import type { FunctionDeclaration } from "./gemini";
+import { COMMAND_TOOLS } from "@/lib/commands/engine";
 
 export interface ToolContext {
   supabase: SupabaseClient;
@@ -480,7 +481,7 @@ export function toolsFor(user: CurrentUser): Tool[] {
 }
 
 export function findTool(name: string): Tool | undefined {
-  return TOOLS.find((t) => t.decl.name === name);
+  return TOOLS.find((t) => t.decl.name === name) ?? COMMAND_TOOLS.find((t) => t.decl.name === name);
 }
 
 /** Systemanweisung für AK Info. */

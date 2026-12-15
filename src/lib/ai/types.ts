@@ -36,7 +36,18 @@ export interface AskResult {
   /** „limit“, „busy“, „quota“ oder „other“ – steuert die Art der Warnung */
   errorKind?: "limit" | "busy" | "quota" | "off" | "other";
   status?: AiStatus;
+  /** Befehlsmodus: Signalpult-Befehl, den der Browser ausführt */
+  sound?: { action: SoundCommand; code: string };
+  /** „befehle“ oder „ki“ */
+  mode?: "befehle" | "ki";
 }
+
+export type SoundCommand =
+  | { cmd: "play"; name: string }
+  | { cmd: "stop" }
+  | { cmd: "toggle" }
+  | { cmd: "next" }
+  | { cmd: "goal"; side: "a" | "b"; minus: boolean };
 
 /** Fehlermeldung der Datenbank einer Warnungsart zuordnen. */
 export function classifyAiError(message: string): AskResult["errorKind"] {

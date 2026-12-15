@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { askAkInfo, decideProposal, deleteConversation, listConversations, loadConversation } from "@/app/ki/actions";
+import { runSound } from "@/lib/signalpult";
 import type { AiStatus, AskResult, ChatMessage, ChatProposal } from "@/lib/ai/types";
 import { speak, useSpeechInput } from "./useSpeech";
 
@@ -65,7 +66,13 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
         setMessages((m) => [...m, ...r.messages.map((x) => ({ ...x, id: `${x.id}-${Date.now()}` }))]);
         setProposals((p) => [...p, ...r.proposals]);
         if (!r.ok) setError({ text: r.error ?? "Unbekannter Fehler", kind: r.errorKind });
-        const lastAnswer = r.messages.filter((x) => x.role === "assistant").pop();
+        let lastAnswer = r.messages.filter((x) => x.role === "assistant").pop();
+        if (r.sound) {
+          // Signalpult-Befehl direkt aus dem Browser senden (Befehlsmodus)
+          const out = await runSound(r.sound.code, r.sound.action);
+          lastAnswer = { id: `s${Date.now()}`, role: "assistant", text: out.text };
+          setMessages((m) => [...m, lastAnswer!]);
+        }
         if (readAloud && lastAnswer) speak(lastAnswer.text);
       });
     },
