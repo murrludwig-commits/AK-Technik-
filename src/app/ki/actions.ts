@@ -238,7 +238,8 @@ export async function decideProposal(actionId: string, accept: boolean): Promise
   if (act.conversation_id) {
     await supabase.rpc("ai_save_message", { p_conversation: act.conversation_id, p_role: "user", p_content: [{ text: NOTE_PREFIX + note }], p_display: NOTE_PREFIX + note });
   }
-  revalidatePath("/", "layout");
+  const link = typeof result.link === "string" ? result.link : null;
+  if (link) revalidatePath(link);
   return toProposal(decided as { id: string; summary: string; status: string; result: unknown });
 }
 

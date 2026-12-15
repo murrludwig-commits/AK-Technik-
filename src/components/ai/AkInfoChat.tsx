@@ -33,6 +33,7 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<{ text: string; kind: AskResult["errorKind"] } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [deciding, startDecide] = useTransition();
   const [readAloud, setReadAloud] = useState(false);
   const [history, setHistory] = useState<{ id: string; title: string; updated_at: string }[] | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -82,7 +83,7 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
   const speech = useSpeechInput(useCallback((t: string) => send(t), [send]));
 
   function decide(id: string, accept: boolean) {
-    startTransition(async () => {
+    startDecide(async () => {
       const r = await decideProposal(id, accept);
       if ("error" in r) setError({ text: r.error, kind: "other" });
       else setProposals((p) => p.map((x) => (x.id === id ? r : x)));
@@ -175,8 +176,8 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
             {p.link && p.status === "ausgefuehrt" && <Link href={p.link}>Öffnen</Link>}
             {p.status === "vorgeschlagen" && (
               <div style={{ display: "flex", gap: 8 }}>
-                <button type="button" className="btn btn--primary btn--small" disabled={pending} onClick={() => decide(p.id, true)}>Bestätigen</button>
-                <button type="button" className="btn btn--small" disabled={pending} onClick={() => decide(p.id, false)}>Ablehnen</button>
+                <button type="button" className="btn btn--primary btn--small" disabled={deciding} onClick={() => decide(p.id, true)}>Bestätigen</button>
+                <button type="button" className="btn btn--small" disabled={deciding} onClick={() => decide(p.id, false)}>Ablehnen</button>
               </div>
             )}
           </div>

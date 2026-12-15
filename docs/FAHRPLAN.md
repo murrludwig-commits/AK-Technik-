@@ -291,4 +291,18 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Tests: Datenbanktests (`supabase/tests/aufgaben_test.sql`), 74 Unit-Tests, 27 Browser-Prüfungen
 - Später: Dateianhänge/Fotos (Phase 6), Erinnerungen per Benachrichtigung (Phase 5), Kalenderansicht der Aufgaben, Aufgaben aus Vorlagen (Phase 6), Aufgabenstatistiken (Phase 9)
 
+✅ **Phase 5 abgeschlossen (15.12.2026): Chat und Benachrichtigungen**
+- Zentraler AK-Technik-Chat, Einzel-, Gruppen-, Klassen-, Team- und Auftragschats; Live-Aktualisierung, Zitieren, Bearbeiten, Löschen, Dateien (max. 25 MB), Sprachnachrichten, @-Erwähnungen, Suche, Stummschalten
+- Benachrichtigungen mit Einstellungen pro Art, Systemmitteilungen an alle, automatische Meldungen aus Aufgaben, Aufträgen, Terminen, Inventar und Freigaben
+- **Push-Meldungen aufs Handy** (Web Push, Edge Function `push-senden`; iPhone nur nach „Zum Home-Bildschirm“)
+
+✅ **AK Info ohne KI-Schlüssel – Befehlsmodus (15.12.2026)**
+- Feste deutsche Befehle: Auftrag/Treffen aus einem Satz anlegen (Datum, Uhrzeit, Ort, Geräte mit Anzahl, Personen, „für alle“) mit Bestätigung → Kalender, Reservierung, Team, Nachricht im Chat, Erinnerungen
+- Übersichten (Termine, Aufträge, Aufgaben, Erinnerungen), defekte/freie Geräte, Gerät suchen
+- **Erinnerungsmenü**: automatisch 1 Woche, 1 Tag und 1 Stunde vorher, eigene Erinnerungen, Versand jede Minute
+- **Wissensablage**: Anleitungen (PDF/Text) hochladen, Fundstellen in Anleitungen und Aufträgen
+- **Signalpult 8.5** (Repository „88“) fernsteuern: Sounds nach Namen, Stopp, Uhr, Weiter, Tore
+- Echte KI weiterhin wählbar: Gemini, Claude, OpenAI oder OpenRouter
+- Spotify: noch nicht – braucht Spotify-Premium und Entwickler-Registrierung
+
 **Offen: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).

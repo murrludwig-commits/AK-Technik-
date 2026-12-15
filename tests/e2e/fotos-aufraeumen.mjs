@@ -23,4 +23,6 @@ for (const who of ["owner", "admin", "mitglied"]) {
 for (const who of ["owner", "admin", "mitglied"]) {
   n += await clean(`e2e-${who}@test.invalid`, "chat-files", async (sb, uid) => ((await sb.rpc("chat_list")).data ?? []).map((c) => `${c.id}/${uid}`));
 }
+// Wissensablage (Ordner pro Datei)
+n += await clean("e2e-owner@test.invalid", "knowledge", async (sb) => ((await sb.storage.from("knowledge").list("")).data ?? []).map((f) => f.name));
 console.log("entfernt:", n);

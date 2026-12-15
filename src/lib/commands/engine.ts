@@ -188,6 +188,11 @@ async function proposeReminder(text: string, today: string, { user }: Ctx): Prom
 
 interface Member { id: string; name: string }
 
+function kindLabel(kind: string, eventKind: string): string {
+  if (kind === "auftrag") return "Auftrag";
+  return ({ probe: "Probe", wartung: "Wartung", inventur: "Inventur" } as Record<string, string>)[eventKind] ?? "Termin";
+}
+
 function resolvePeople(textPart: string, members: Member[]): { found: Member[]; ambiguous: { word: string; options: Member[] }[]; unknown: string[] } {
   const found = new Map<string, Member>(); const ambiguous: { word: string; options: Member[] }[] = []; const unknown: string[] = [];
   const parts = textPart.split(/\s*(?:,|\bund\b|\bsowie\b|&)\s*/i).map((p) => p.replace(/^(?:mit|auch|noch)\s+/i, "").replace(/[.!?]$/, "").trim()).filter(Boolean);
@@ -245,7 +250,7 @@ async function proposeCreate(text: string, today: string, { supabase, user }: Ct
   }
 
   const lines = [
-    `${p.kind === "auftrag" ? "Auftrag" : p.eventKind === "probe" ? "Probe" : "Termin"} „${p.title}“`,
+    kindLabel(p.kind, p.eventKind) === p.title ? `${p.title}` : `${kindLabel(p.kind, p.eventKind)} „${p.title}“`,
     `${longFmt.format(new Date(startIso))} bis ${new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(new Date(endIso))} Uhr${assumedEnd ? ` (Ende angenommen: ${p.kind === "auftrag" ? "2" : "1"} Std.)` : ""}`,
     p.location ? `Ort: ${p.location}` : "Ort: nicht angegeben",
     people.found.length ? `Dabei: ${people.found.map((m) => m.name).join(", ")}` : p.forAll ? "Für alle Mitglieder" : "Noch niemand eingeteilt",
