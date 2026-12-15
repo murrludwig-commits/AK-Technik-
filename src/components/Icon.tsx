@@ -1,6 +1,6 @@
 import type { IconName } from "@/lib/modules";
 
-const PATHS: Record<IconName | "bolt" | "check" | "alert" | "x" | "more", React.ReactNode> = {
+const PATHS: Record<IconName | "bolt" | "check" | "alert" | "x" | "more" | "clock" | "plus" | "arrow", React.ReactNode> = {
   dashboard: (
     <>
       <rect x="3" y="3" width="7" height="9" rx="1.5" />
@@ -92,6 +92,14 @@ const PATHS: Record<IconName | "bolt" | "check" | "alert" | "x" | "more", React.
     </>
   ),
   x: <path d="M18 6 6 18M6 6l12 12" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   more: (
     <>
       <circle cx="5" cy="12" r="1.6" />

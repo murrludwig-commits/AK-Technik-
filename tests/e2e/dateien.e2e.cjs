@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- eigenständiges Node-Skript */
 const { chromium } = require('playwright');
+const { navNames } = require('./nav.cjs');
 const BASE = process.env.E2E_BASE || 'http://localhost:3000';
 const SHOT = process.env.E2E_SHOT || 'dateien.png';
 const results = [];
@@ -29,7 +30,7 @@ async function upload(p, files) {
   let p = await ctx.newPage();
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await login(p, 'e2e-mitglied@test.invalid');
-  check('Dateien im Menü', (await p.locator('nav[aria-label="Hauptnavigation"] a').allTextContents()).some((t) => t.startsWith('Dateien')));
+  check('Dateien im Menü', (await navNames(p)).some((t) => t.startsWith('Dateien')));
   await p.goto(BASE + '/dateien?bereich=privat');
   await upload(p, [txt('Kabelliste.txt', 'XLR 10 m: 6 Stück\nKlinke: 4 Stück'), png]);
   check('Zwei Dateien hochgeladen', (await p.locator('.upload-list .chip--ok').count()) === 2);

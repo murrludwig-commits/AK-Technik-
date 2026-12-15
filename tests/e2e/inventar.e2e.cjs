@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- eigenständiges Node-Skript */
 const { chromium } = require('playwright');
+const { navNames } = require('./nav.cjs');
 const BASE = process.env.E2E_BASE || 'http://localhost:3000';
 const OUT = process.env.E2E_OUT || '.';
 const results = [];
@@ -25,7 +26,7 @@ async function submitIn(scope, button, okText) {
   let p = await ctx.newPage();
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await login(p, 'e2e-admin@test.invalid');
-  check('Admin: Inventar in Navigation', (await p.locator('nav[aria-label="Hauptnavigation"] a').allTextContents()).includes('Inventar'));
+  check('Admin: Inventar in Navigation', (await navNames(p)).includes('Inventar'));
 
   // Lagerorte
   await p.goto(BASE + '/inventar/stammdaten');

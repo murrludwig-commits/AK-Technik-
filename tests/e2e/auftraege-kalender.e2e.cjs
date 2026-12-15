@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- eigenständiges Node-Skript */
 const { chromium } = require('playwright');
+const { navNames } = require('./nav.cjs');
 const BASE = process.env.E2E_BASE || 'http://localhost:3000';
 const OUT = process.env.E2E_OUT || '.';
 const results = [];
@@ -19,7 +20,7 @@ async function login(p, email) {
   let p = await ctx.newPage();
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await login(p, 'e2e-admin@test.invalid');
-  const nav = await p.locator('nav[aria-label="Hauptnavigation"] a').allTextContents();
+  const nav = await navNames(p);
   check('Admin: Aufträge und Kalender im Menü', nav.includes('Aufträge') && nav.includes('Kalender'));
 
   // Auftrag anlegen

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- eigenständiges Node-Skript */
 const { chromium } = require('playwright');
+const { navNames } = require('./nav.cjs');
 const BASE = process.env.E2E_BASE || 'http://localhost:3000';
 const OUT = process.env.E2E_OUT || '.';
 const results = [];
@@ -15,7 +16,7 @@ async function login(page, email) {
   await page.waitForLoadState('networkidle');
 }
 async function navLinks(page) {
-  return page.locator('nav[aria-label="Hauptnavigation"] a').allTextContents();
+  return navNames(page);
 }
 
 (async () => {
@@ -47,12 +48,12 @@ async function navLinks(page) {
   p = await newPage();
   await login(p, 'e2e-mitglied@test.invalid');
   check('Mitglied: Begrüßung mit Vorname', await visible(p.getByRole('heading', { name: /Mia/ })));
-  check('Mitglied: Navigation nur Dashboard + Profil', JSON.stringify(await navLinks(p)) === JSON.stringify(['Dashboard', 'Profil']));
+  { const n = await navLinks(p); check('Mitglied: Navigation ohne Benutzer/System, mit Dashboard + Profil', n.includes('Dashboard') && n.includes('Profil') && !n.includes('Benutzer') && !n.includes('System')); }
   await p.goto(BASE + '/benutzer');
   check('Mitglied: Benutzerverwaltung gesperrt', await visible(p.getByRole('heading', { name: 'Kein Zugriff' })));
   await p.goto(BASE + '/profil');
   await p.getByLabel('Telefonnummer', { exact: true }).fill('+49 171 000000');
-  await p.getByRole('button', { name: 'Speichern' }).click();
+  await p.getByRole('button', { name: 'Speichern', exact: true }).click();
   await p.getByText('Gespeichert.').waitFor({ timeout: 10000 });
   check('Mitglied: eigene Telefonnummer speichern', true);
   await p.screenshot({ path: OUT + '/e2e-profil.png', fullPage: true });
@@ -64,7 +65,7 @@ async function navLinks(page) {
   // 3) Admin
   p = await newPage();
   await login(p, 'e2e-admin@test.invalid');
-  check('Admin: Navigation Dashboard/Benutzer/System/Profil', JSON.stringify(await navLinks(p)) === JSON.stringify(['Dashboard', 'Benutzer', 'System', 'Profil']));
+  { const n = await navLinks(p); check('Admin: Navigation mit Benutzer und System', ['Dashboard', 'Benutzer', 'System', 'Profil'].every((x) => n.includes(x))); }
   await p.goto(BASE + '/benutzer');
   check('Admin: Benutzerliste zeigt 3 Konten', (await p.locator('tbody tr').count()) === 3);
   check('Admin: kein Tab Rollen & Rechte', (await p.getByRole('link', { name: 'Rollen & Rechte' }).count()) === 0);

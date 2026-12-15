@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- eigenständiges Node-Skript */
 const { chromium } = require('playwright');
+const { navNames } = require('./nav.cjs');
 const BASE = process.env.E2E_BASE || 'http://localhost:3000';
 const SHOT = process.env.E2E_SHOT || 'chat.png';
 const results = [];
@@ -24,7 +25,7 @@ async function login(p, email) {
   await login(a, 'e2e-admin@test.invalid');
   await login(m, 'e2e-mitglied@test.invalid');
 
-  check('Chat im Menü', (await a.locator('nav[aria-label="Hauptnavigation"] a').allTextContents()).some(t => t.startsWith('Chat')));
+  check('Chat im Menü', (await navNames(a)).some(t => t.startsWith('Chat')));
 
   // Zentraler Chat: beide öffnen, Admin schreibt mit Erwähnung, Mitglied sieht es live
   await a.goto(BASE + '/chat');
@@ -75,7 +76,7 @@ async function login(p, email) {
   check('Datei gesendet', await visible(a.locator('.msg__file', { hasText: 'bühnenplan.pdf' })));
   await m.goto(BASE + '/chat');
   check('Ungelesen-Zähler beim Mitglied', await visible(m.locator('.chatlist__item.has-unread', { hasText: 'Adam Admin' })));
-  check('Zähler am Chat-Symbol', await visible(m.locator('.bottom-nav__badge')));
+  check('Zähler am Chat-Symbol', await visible(m.locator('.tabbar__badge')));
   await m.locator('.chatlist__item', { hasText: 'Adam Admin' }).click();
   const fileLink = m.locator('.msg__file', { hasText: 'bühnenplan.pdf' });
   check('Mitglied sieht Datei', await visible(fileLink));

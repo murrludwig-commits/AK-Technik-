@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- eigenständiges Node-Skript */
 const { chromium } = require('playwright');
+const { navNames } = require('./nav.cjs');
 const fs = require('fs');
 const { execSync } = require('child_process');
 const BASE = process.env.E2E_BASE || 'http://localhost:3000';
@@ -22,7 +23,7 @@ async function login(p, email) {
   let p = await ctx.newPage();
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await login(p, 'e2e-mitglied@test.invalid');
-  check('Mitglied: Menüpunkt „Ausweis“', (await p.locator('nav[aria-label="Hauptnavigation"] a').allTextContents()).includes('Ausweis'));
+  check('Mitglied: Menüpunkt „Ausweis“', (await navNames(p)).includes('Ausweis'));
   await p.goto(BASE + '/profil');
   await p.getByLabel('Foto auswählen').setInputFiles(OUT + '/gesicht.jpg');
   await p.getByRole('button', { name: 'Foto speichern' }).click();

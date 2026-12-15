@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- eigenständiges Node-Skript */
 const { chromium } = require('playwright');
+const { navNames } = require('./nav.cjs');
 const BASE = process.env.E2E_BASE || 'http://localhost:3000';
 const results = [];
 const check = (n, c) => results.push((c ? 'OK   ' : 'FAIL ') + n);
@@ -22,7 +23,7 @@ const sec = (p, name) => p.locator('section', { has: p.getByRole('heading', { na
 
   // --- Admin: Team und Aufgabe anlegen
   await login(p, 'e2e-admin@test.invalid');
-  const nav = await p.locator('nav[aria-label="Hauptnavigation"] a').allTextContents();
+  const nav = await navNames(p);
   check('Aufgaben im Menü', nav.includes('Aufgaben'));
   await p.goto(BASE + '/aufgaben/teams');
   await sec(p, 'Neues Team').getByLabel('Name').fill('Licht-Team');
@@ -63,7 +64,7 @@ const sec = (p, name) => p.locator('section', { has: p.getByRole('heading', { na
   p = await ctx.newPage();
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await login(p, 'e2e-mitglied@test.invalid');
-  check('Mitglied: Aufgaben im Menü', (await p.locator('nav[aria-label="Hauptnavigation"] a').allTextContents()).includes('Aufgaben'));
+  check('Mitglied: Aufgaben im Menü', (await navNames(p)).includes('Aufgaben'));
   await p.goto(BASE + '/aufgaben?filter=freiwillig');
   check('Mitglied: keine Neu-Schaltfläche', (await p.getByRole('link', { name: '+ Neue Aufgabe' }).count()) === 0);
   await p.getByRole('button', { name: 'Übernehmen' }).first().click();
@@ -118,14 +119,20 @@ const sec = (p, name) => p.locator('section', { has: p.getByRole('heading', { na
   p = await ctx.newPage();
   await login(p, 'e2e-owner@test.invalid');
   await p.goto(BASE + '/aufgaben?filter=alle');
-  const overflow = await p.locator('nav[aria-label="Hauptnavigation"] ul').evaluate(n => n.scrollWidth > n.clientWidth + 1);
+  const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check('Handy: Navigation ohne Überlauf', !overflow);
+  check('Handy: Leiste hat 4 Symbole + Mehr', (await p.locator('nav[aria-label="Hauptnavigation"] .tabbar__item').count()) === 5);
   await p.getByRole('button', { name: 'Mehr' }).click();
-  check('Handy: Mehr-Menü zeigt Profil', await visible(p.locator('#nav-more').getByRole('link', { name: 'Profil' })));
-  const box = await p.locator('#nav-more').boundingBox();
-  check('Handy: Mehr-Menü liegt sichtbar über der Leiste', Boolean(box && box.y > 0 && box.y + box.height < 800 - 60));
-  const top = await p.evaluate(() => { const r = document.querySelector('#nav-more a:last-child, #nav-more li:last-child a').getBoundingClientRect(); const el = document.elementFromPoint(r.right - 20, r.top + r.height / 2); return Boolean(el && el.closest('#nav-more')); });
-  check('Handy: Mehr-Menü wird nicht verdeckt', top);
+  check('Handy: Mehr-Blatt zeigt Profil', await visible(p.locator('#mehr-blatt').getByRole('link', { name: 'Profil' })));
+  const box = await p.locator('#mehr-blatt').boundingBox();
+  check('Handy: Mehr-Blatt liegt sichtbar über der Leiste', Boolean(box && box.y > 0 && box.y + box.height < 800 - 60));
+  const top = await p.evaluate(() => { const r = document.querySelector('#mehr-blatt li:last-child a').getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return Boolean(el && el.closest('#mehr-blatt')); });
+  check('Handy: Mehr-Blatt wird nicht verdeckt', top);
+  await p.getByRole('button', { name: 'Leiste anpassen' }).click();
+  check('Handy: Anpassen-Knöpfe sichtbar', await p.getByRole('button', { name: 'Speichern' }).isVisible());
+  const sbox = await p.getByRole('button', { name: 'Speichern' }).boundingBox();
+  const sheetBox = await p.locator('#mehr-blatt').boundingBox();
+  check('Handy: Speichern liegt im Blatt', Boolean(sbox && sheetBox && sbox.y + sbox.height <= sheetBox.y + sheetBox.height + 1));
   await p.waitForTimeout(800);
   await p.screenshot({ path: process.env.E2E_SHOT || 'aufgaben-handy.png', fullPage: false });
 
