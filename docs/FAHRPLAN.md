@@ -334,4 +334,11 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Tests: `supabase/tests/ausweise_test.sql`, 182 Unit-Tests, 38 Browser-Prüfungen (`tests/e2e/ausweise-verwaltung.e2e.cjs`) inkl. Kamera-Scan
 - Nicht möglich ohne Konto: Apple Wallet (braucht kostenpflichtiges Apple-Entwicklerkonto mit Zertifikat)
 
+✅ **AK Info: eigener KI-Schlüssel als Haupt-KI (15.12.2026)**
+- Die KI der früheren Chatseite (Gemini, OpenAI, Claude) läuft jetzt in AK Info; die eigenständige Chatseite wurde entfernt
+- Schlüssel bleibt verschlüsselt auf dem Gerät (nie beim Server); Modell wird automatisch gewählt
+- Die KI kennt Termine, Aufträge, Aufgaben, Erinnerungen, defekte Geräte und Anleitungen (nur was die Person sehen darf) und löst App-Aktionen über die festen Befehle aus (mit Bestätigung)
+- Ohne Schlüssel, bei Anbieter-Fehler oder offline übernehmen automatisch die festen Befehle
+- Tests: `tests/ai-device.test.ts`, 18 Browser-Prüfungen (`tests/e2e/ki-geraet.e2e.cjs`, Google nachgestellt)
+
 **Offen: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).
