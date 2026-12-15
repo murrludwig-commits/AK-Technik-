@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Beispielwerte dürfen ins Repository
 !.env.example
+
+# Screenshots aus Browsertests
+/*.png
