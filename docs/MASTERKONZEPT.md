@@ -568,7 +568,7 @@ Die folgenden Punkte sind noch nicht vollständig festgelegt und dürfen nicht e
 - Konkrete technische Geräte- und Anschlussplanung.
 - Exakte Datenbank- und Hosting-Auswahl.
 - Konkrete KI-Anbieter und Modellkosten.
-- Konkrete Speicherlimits.
+- Konkrete Speicherlimits. ✅ *Entschieden (15.12.2026): 50 MB pro Person (Owner/Admins unbegrenzt, vom Owner pro Person änderbar), höchstens 10 MB pro Datei; Gesamtspeicher im kostenlosen Supabase-Tarif 1 GB, Warnung ab 80 %.*
 - Genaue Schuljahres- und Austrittsregeln.
 - Technische Umsetzung der Apple-Wallet-Ausweise.
 - Externe Kalender- und Systemintegrationen.

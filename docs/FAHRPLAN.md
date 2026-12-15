@@ -193,7 +193,7 @@ Diese Punkte werden **vor** der jeweiligen Phase gemeinsam entschieden, nicht st
 |---|---|---|
 | Hosting und Datenbank | Phase 0 | Supabase EU (Frankfurt) + Vercel; kostenloser Einstieg möglich, später kostenpflichtiger Tarif für Backups |
 | Schuljahres- und Austrittsregeln | Phase 1 | ✅ **Entschieden (14.12.2026):** letzte Klasse ist die **9. Klasse**; Austritt immer am **31. Juli** des Abschlussjahres; Owner und Admins können das **Abschlussjahr pro Mitglied anpassen** (z. B. bei Wiederholung), zusätzlich manuelle Verlängerung durch den Owner |
-| Speicherlimits | Phase 6 | Pro Benutzer, pro Team und gesamt, abhängig vom Supabase-Tarif |
+| Speicherlimits | Phase 6 | ✅ **Entschieden (15.12.2026):** 50 MB pro Person (Owner/Admins unbegrenzt, pro Person änderbar), max. 10 MB pro Datei, Gesamtspeicher 1 GB (kostenloser Supabase-Tarif), Warnung ab 80 % |
 | Apple Wallet | Phase 7 | Braucht ein Apple-Developer-Konto (kostenpflichtig) und ein Zertifikat zum Signieren |
 | KI-Anbieter und Kosten | Phase 8 | Anbieter auswählen, Monatsbudget festlegen, Limits pro Benutzer |
 | Externe Kalender | Phase 3 | Zuerst iCal-Export (einfach), später Google- oder Outlook-Anbindung |
