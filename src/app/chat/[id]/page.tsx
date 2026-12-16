@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { NoAccess } from "@/components/NoAccess";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { ChatRoom } from "@/components/chat/ChatRoom";
+import { CallButtons } from "@/components/calls/CallButtons";
 import { ActionForm } from "@/components/form/ActionForm";
 import { SelectField } from "@/components/form/Field";
 import { can, requireUser } from "@/lib/auth";
@@ -55,6 +56,7 @@ async function Room({ params }: { params: Promise<{ id: string }> }) {
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>{people.length} {people.length === 1 ? "Person" : "Personen"}{conv.muted ? " · stummgeschaltet" : ""}</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {conv.kind !== "zentral" && <CallButtons conversationId={id} />}
           {order?.order_id && <Link className="btn" href={`/auftraege/${order.order_id}`}>Zum Auftrag</Link>}
           <details className="chat-info">
             <summary className="btn">Infos</summary>

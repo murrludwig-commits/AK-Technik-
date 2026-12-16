@@ -391,3 +391,11 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Unsichtbarer Owner: Nachrichten des Owners in gemeinsamen Chats (zentral, Klasse, Team, Auftrag) sehen nur Administratoren und erwähnte Personen (@Vorname Nachname). In Einzel- und Gruppenchats sehen sie alle Mitglieder, weil der Owner sie selbst gewählt hat.
 - Aufträge und Aufgaben, die der Owner anlegt, samt Terminen, Auftragschat und Kommentaren, sehen nur Administratoren und markierte Personen (Leitung, Team, Zugewiesene, Verantwortliche). Benachrichtigungen werden entsprechend gefiltert.
 - Tests: supabase/tests/klasse_unsichtbar_test.sql (22 Prüfungen), tests/e2e/klasse-pflicht.e2e.cjs (6 Schritte), tests/class-check.test.ts.
+
+### Phase 11 – Telefonie (erledigt, ohne Zusatzdienst)
+- Sprach-, Video- und Gruppenanrufe (bis 6 Personen) aus Einzel-, Gruppen-, Team-, Auftrags- und Klassenchats („Anrufen“ / „Video“ im Chat-Kopf). Im AK-Chat für alle keine Anrufe.
+- Technik: direkte Verbindung zwischen den Geräten (WebRTC, jeder mit jedem); Supabase vermittelt den Verbindungsaufbau über einen privaten Realtime-Kanal `call:<id>`, den nur Teilnehmende nutzen dürfen (RLS auf `realtime.messages`). Öffentliche STUN-Server, kein TURN – in Netzen mit strenger Firewall kann die Verbindung scheitern; die App zeigt dann einen Hinweis.
+- Eingehende Anrufe: Fenster mit Annehmen/Ablehnen überall in der App, Klingelton und Vibration, Push-Benachrichtigung; nach 45–60 s ohne Annahme „verpasst“ mit Benachrichtigung.
+- Während des Anrufs: Stumm, Kamera an/aus, Kamera wechseln, Auflegen, Dauer, Teilnehmerliste. Auflegen auch beim Schließen der Seite.
+- Menüpunkt „Anrufe“: Erreichbarkeit (erreichbar / beschäftigt / nicht stören), Verlauf der letzten 50 Anrufe, laufenden Anrufen beitreten.
+- Tests: supabase/tests/telefonie_test.sql (16 Prüfungen), tests/e2e/telefonie.e2e.cjs (echter Videoanruf zwischen zwei Browsern, 8 Schritte), tests/calls.test.ts.
