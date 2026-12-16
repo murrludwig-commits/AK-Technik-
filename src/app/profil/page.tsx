@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -59,6 +60,7 @@ async function ProfileContent() {
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>
             Name, Klasse und Rolle ändern Administratoren bzw. der Owner.
           </p>
+          <Link href="/profil/datenschutz" className="btn" style={{ alignSelf: "flex-start" }}>Datenschutz: Daten herunterladen, Einwilligungen, Löschung</Link>
         </section>
 
         <section className="card" aria-labelledby="h-foto">

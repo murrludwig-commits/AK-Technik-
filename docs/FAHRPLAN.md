@@ -349,3 +349,8 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Alle Zahlen live aus der Datenbank (`stats_overview`), Rechte serverseitig: allgemeine Zahlen mit `stats.view`, Personen nur mit neuem Recht `stats.people` (Admin) oder Owner; jede Person sieht ihre eigene Aktivität
 - Monats-, Jahres- und Schuljahresbericht als Druckansicht (PDF über „Drucken“), Export als CSV für Excel
 - Noch offen: echte .xlsx/.docx-Dateien, Berichtsversand per E-Mail und automatischer Export (brauchen einen E-Mail-Dienst)
+
+✅ **Phase 10 (Teil 1): Datenschutz (16.12.2026)**
+- Profil → Datenschutz: eigene Daten als Datei herunterladen (Art. 15 DSGVO), Einwilligungen (Fotos, Kontakt für Auftraggeber; Owner kann weitere anlegen), Löschung beantragen/zurückziehen
+- System → Datenschutz: Löschanträge prüfen (Admin-Konten nur durch den Owner), Ablehnung mit Begründung; Zustimmung anonymisiert das Konto („Gelöschtes Mitglied“), löscht Foto, private Dateien, eigene Nachrichten, KI-Gespräche und Einwilligungen und sperrt den Zugang dauerhaft
+- Aufbewahrungsfristen (Owner): Scanprotokoll 6 Monate, gelesene Benachrichtigungen 3 Monate, Protokolle 2 Jahre, Ehemalige nach 2 Jahren anonymisieren; Bereinigung jede Nacht 2:17 Uhr oder von Hand; Protokolle sonst weiterhin unveränderlich
