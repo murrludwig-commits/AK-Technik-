@@ -2668,3 +2668,15 @@ a.kpi:hover {
 /* Leiste anpassen: Anzahl der Symbole */
 .sheet__count { display: grid; gap: 6px; margin-bottom: 8px; font-size: 14px; }
 .sheet__count select { min-height: 44px; border-radius: 12px; padding: 0 12px; background: var(--surface-2, #0d1a3a); color: inherit; border: 1px solid var(--border); }
+
+/* ---------------- Handy: Kalender-Monat und schmale Tabellen ---------------- */
+@media (max-width: 640px) {
+  .hide-mobile { display: none; }
+  .table--fit { min-width: 0; }
+  .cal-month { min-width: 0; gap: 3px; }
+  .cal-head { padding: 2px 0; text-align: center; font-size: 11px; }
+  .cal-day { min-height: 58px; padding: 4px 3px; border-radius: 8px; gap: 2px; }
+  .cal-num { font-size: 12px; min-width: 0; }
+  /* Termine als farbige Striche (Text bleibt für Bildschirmleser erhalten) */
+  .cal-month .cal-event { font-size: 0; line-height: 0; padding: 0; height: 0; border-left-width: 0; border-top: 5px solid var(--cal-color, var(--accent)); border-radius: 3px; }
+}

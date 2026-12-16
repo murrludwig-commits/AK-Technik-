@@ -27,7 +27,7 @@ const shortDay = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-di
 function EventChip({ e, d, color }: { e: CalEvent; d: string; color?: string }) {
   const start = berlinDay(new Date(e.starts_at)) === d && !e.all_day ? `${tFmt.format(new Date(e.starts_at))} ` : "";
   return (
-    <Link href={e.order_id ? `/auftraege/${e.order_id}` : `/kalender/${e.id}`} className={`cal-event${e.cancelled ? " is-cancelled" : ""}`} style={{ borderLeftColor: color }}>
+    <Link href={e.order_id ? `/auftraege/${e.order_id}` : `/kalender/${e.id}`} className={`cal-event${e.cancelled ? " is-cancelled" : ""}`} style={{ borderLeftColor: color, ["--cal-color" as string]: color }}>
       {start}{e.title}{e.cancelled ? " (abgesagt)" : ""}
     </Link>
   );
