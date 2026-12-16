@@ -99,6 +99,7 @@ async function UserDetail({ params }: { params: Promise<{ id: string }> }) {
             </ActionForm>
           ) : (
             <dl className="dl">
+              <div><dt>Art</dt><dd>{p.person_type === "lehrer" ? "Lehrer/in" : p.person_type === "schueler" ? "Schüler/in" : "–"}</dd></div>
               <div><dt>Klasse</dt><dd>{p.class_label ?? p.class_level ?? "–"}</dd></div>
               <div><dt>Abschlussjahr</dt><dd>{p.graduation_year ?? "–"}</dd></div>
               <div><dt>Aufgabenbereich</dt><dd>{p.area ?? "–"}</dd></div>

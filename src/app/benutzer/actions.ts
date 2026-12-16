@@ -199,3 +199,42 @@ export async function resetMfa(_p: ActionResult, form: FormData): Promise<Action
   revalidatePath(`/benutzer/${id.value}`);
   return ok(data ? "Zwei-Faktor-Anmeldung zurückgesetzt und alle Geräte abgemeldet." : "Es war keine Zwei-Faktor-Anmeldung eingerichtet.");
 }
+
+// ---------------- E-Mail vorab freischalten ----------------
+
+export async function createPreRegistration(_p: ActionResult, form: FormData): Promise<ActionResult> {
+  const email = checkEmail(text(form, "email"));
+  if (!email.ok) return fail(email.error);
+  const first = checkName(text(form, "first_name"), "Vorname");
+  if (!first.ok) return fail(first.error);
+  const last = checkName(text(form, "last_name"), "Nachname");
+  if (!last.ok) return fail(last.error);
+  const role = checkUuid(text(form, "role_id"));
+  if (!role.ok) return fail("Bitte eine Rolle wählen.");
+  const type = text(form, "person_type");
+  if (type !== "schueler" && type !== "lehrer") return fail("Bitte Lehrer oder Schüler wählen.");
+  const level = checkClassLevel(text(form, "class_level"));
+  if (!level.ok) return fail(level.error);
+
+  const err = await rpc("pre_registration_save", {
+    p_email: email.value,
+    p_first_name: first.value,
+    p_last_name: last.value,
+    p_role: role.value,
+    p_person_type: type,
+    p_class_level: type === "schueler" ? level.value : null,
+    p_class_label: type === "schueler" ? text(form, "class_label").slice(0, 10) : "",
+  });
+  if (err) return fail(err);
+  revalidatePath("/benutzer/einladungen");
+  return ok(`${email.value} ist freigeschaltet. Die Person öffnet die App, tippt auf „Konto aktivieren“, gibt diese E-Mail ein und sucht sich ein Passwort aus.`);
+}
+
+export async function revokePreRegistration(_p: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = checkUuid(text(form, "pre_registration_id"));
+  if (!id.ok) return fail(id.error);
+  const err = await rpc("pre_registration_revoke", { p_id: id.value });
+  if (err) return fail(err);
+  revalidatePath("/benutzer/einladungen");
+  return ok("Freischaltung widerrufen.");
+}

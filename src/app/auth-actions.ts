@@ -14,7 +14,11 @@ export async function signIn(_prev: ActionResult, form: FormData): Promise<Actio
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email: email.value, password });
-  if (error) return fail(friendlyError(error.message));
+  if (error) {
+    const { data: preRegistered } = await supabase.rpc("pre_registration_check", { p_email: email.value });
+    if (preRegistered) return fail("Für diese E-Mail-Adresse wurde noch kein Passwort festgelegt. Tippe unten auf „Konto aktivieren“ und such dir ein Passwort aus.");
+    return fail(friendlyError(error.message));
+  }
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/anmelden/code");
   redirect("/");
@@ -75,4 +79,39 @@ export async function registerWithInvitation(_prev: ActionResult, form: FormData
   const { data } = await supabase.rpc("check_invitation", { p_token: token });
   if (!(data as { valid?: boolean } | null)?.valid) return fail("Diese Einladung ist abgelaufen, widerrufen oder schon benutzt.");
   return register(form, token);
+}
+
+// ---------------- Vorab freigeschaltete E-Mail aktivieren ----------------
+
+/** Schritt 1: Ist die E-Mail vom Owner/Admin freigeschaltet? Verrät keinen Namen und keine Rolle. */
+export async function checkActivationEmail(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const email = checkEmail(text(form, "email"));
+  if (!email.ok) return fail(email.error);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("pre_registration_check", { p_email: email.value });
+  if (error) return fail(friendlyError(error.message));
+  if (!data) return fail("Für diese E-Mail-Adresse gibt es keine Freischaltung, oder sie wurde schon benutzt. Hast du schon ein Konto? Dann melde dich normal an. Sonst wende dich an die AK-Leitung.");
+  return ok("Deine E-Mail-Adresse ist freigeschaltet.", { email: email.value });
+}
+
+/** Schritt 2: Passwort festlegen. Name, Rolle und Klasse übernimmt die Datenbank aus der Freischaltung. */
+export async function activateAccount(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const email = checkEmail(text(form, "email"));
+  if (!email.ok) return fail(email.error);
+  const password = checkPassword(text(form, "password"), text(form, "password_repeat"));
+  if (!password.ok) return fail(password.error);
+
+  const supabase = await createClient();
+  const { data: allowed } = await supabase.rpc("pre_registration_check", { p_email: email.value });
+  if (!allowed) return fail("Diese Freischaltung ist nicht mehr gültig. Bitte wende dich an die AK-Leitung.");
+
+  const origin = await requestOrigin();
+  const { data, error } = await supabase.auth.signUp({
+    email: email.value,
+    password: password.value,
+    options: { emailRedirectTo: `${origin}/auth/confirm` },
+  });
+  if (error) return fail(friendlyError(error.message));
+  if (data.session) redirect("/");
+  return ok("Fast geschafft! Wir haben dir eine E-Mail geschickt. Klicke dort auf den Bestätigungslink – danach kannst du dich mit deiner E-Mail und deinem neuen Passwort anmelden.");
 }

@@ -45,6 +45,7 @@ describe("Öffentliche Seiten", () => {
     expect(isPublicPath("/einrichtung")).toBe(true);
     expect(isPublicPath("/einladung/abc")).toBe(true);
     expect(isPublicPath("/auth/confirm")).toBe(true);
+    expect(isPublicPath("/aktivieren")).toBe(true);
     expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/benutzer")).toBe(false);
     expect(isPublicPath("/anmeldenx")).toBe(false);
