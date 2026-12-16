@@ -399,3 +399,12 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Während des Anrufs: Stumm, Kamera an/aus, Kamera wechseln, Auflegen, Dauer, Teilnehmerliste. Auflegen auch beim Schließen der Seite.
 - Menüpunkt „Anrufe“: Erreichbarkeit (erreichbar / beschäftigt / nicht stören), Verlauf der letzten 50 Anrufe, laufenden Anrufen beitreten.
 - Tests: supabase/tests/telefonie_test.sql (16 Prüfungen), tests/e2e/telefonie.e2e.cjs (echter Videoanruf zwischen zwei Browsern, 8 Schritte), tests/calls.test.ts.
+
+### Untere Leiste: Anzahl der Symbole (erledigt)
+- Automatisch passend zum Gerät: kleines Handy 4, großes Handy 5, Tablet 6, PC 8 Symbole (plus „Mehr“).
+- In „Leiste anpassen“ kann man stattdessen selbst 3 bis 8 wählen; gilt pro Gerät. „Standard“ stellt wieder auf automatisch.
+- Tests: tests/nav.test.ts, tests/bottom-nav.test.tsx, tests/e2e/leiste.e2e.cjs (6 Schritte).
+
+### Gesamttest (Prüfprogramme)
+- tests/e2e/gesamttest.e2e.cjs: besucht mit Admin, Schüler und Lehrer alle erreichbaren Seiten und Links und meldet Fehlerseiten, Abstürze, Browser-Fehler und Menüpunkte ohne Berechtigung (erster Lauf: 154 Seiten, 0 Probleme).
+- tests/e2e/formulare.e2e.cjs: legt über jedes „Neu“-Formular (Gerät, Auftrag, Aufgabe, Termin, Vorlage) einen Eintrag an (alle 5 OK).

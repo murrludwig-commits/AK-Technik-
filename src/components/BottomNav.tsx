@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent } from "react";
 import { MODULES, isActive, navigationModules } from "@/lib/modules";
 import {
-  NAV_SLOTS, NAV_STORAGE_KEY, RECENT_STORAGE_KEY, addRecent, isRecentWorthy, parseRecents, parseSaved, pickPinned,
+  MAX_SLOTS, MIN_SLOTS, NAV_COUNT_KEY, NAV_STORAGE_KEY, RECENT_STORAGE_KEY, addRecent, autoSlots, isRecentWorthy, parseRecents,
+  parseSaved, parseSlotSetting, pickPinned, resolveSlots, type SlotSetting,
   quickActionsFor, recentsFor, tabDirection, type QuickAction, type RecentEntry,
 } from "@/lib/nav";
 import { Icon } from "./Icon";
@@ -14,7 +15,7 @@ import { Icon } from "./Icon";
 const listeners = new Set<() => void>();
 function subscribe(cb: () => void) {
   listeners.add(cb);
-  const onStorage = (e: StorageEvent) => { if (e.key === NAV_STORAGE_KEY) cb(); };
+  const onStorage = (e: StorageEvent) => { if (e.key === NAV_STORAGE_KEY || e.key === NAV_COUNT_KEY) cb(); };
   window.addEventListener("storage", onStorage);
   return () => { listeners.delete(cb); window.removeEventListener("storage", onStorage); };
 }
@@ -26,6 +27,20 @@ function writeSaved(ids: string[]) {
   listeners.forEach((l) => l());
 }
 
+function readCount(): string | null {
+  try { return localStorage.getItem(NAV_COUNT_KEY); } catch { return null; }
+}
+function writeCount(setting: SlotSetting) {
+  try { localStorage.setItem(NAV_COUNT_KEY, String(setting)); } catch { /* privat-Modus */ }
+  listeners.forEach((l) => l());
+}
+// Bildschirmbreite (für die automatische Anzahl der Symbole)
+function subscribeWidth(cb: () => void) {
+  window.addEventListener("resize", cb);
+  return () => window.removeEventListener("resize", cb);
+}
+const readWidth = () => window.innerWidth;
+
 function readRecents(): RecentEntry[] {
   try { return parseRecents(localStorage.getItem(RECENT_STORAGE_KEY)); } catch { return []; }
 }
@@ -36,7 +51,8 @@ const CLOSE_MS = 190;
 type Quick = { id: string; label: string; href: string; x: number; recents: RecentEntry[]; actions: QuickAction[] };
 
 /**
- * Untere Leiste auf allen Geräten: 4 feste Symbole + „Mehr“.
+ * Untere Leiste auf allen Geräten: feste Symbole + „Mehr“. Wie viele, richtet sich nach dem Gerät
+ * (kleines Handy 4, großes Handy 5, Tablet 6, PC 8) oder nach der eigenen Wahl in „Leiste anpassen“.
  * - Die Kapsel gleitet zum aktiven Symbol und folgt beim Wischen über die Leiste dem Finger.
  * - Gedrückt halten (oder Rechtsklick / Kontextmenü-Taste) öffnet ein Schnellmenü:
  *   zuletzt geöffnete Seiten des Bereichs + feste Aktionen (nur mit Recht).
@@ -49,13 +65,18 @@ export function BottomNav({ permissions, isOwner, badges = {} }: { permissions: 
   const can = (p: string) => isOwner || granted.has(p);
   const all = navigationModules(can, MODULES);
   const raw = useSyncExternalStore(subscribe, readSaved, () => null);
-  const pinnedIds = pickPinned(all.map((m) => m.id), parseSaved(raw));
+  const countRaw = useSyncExternalStore(subscribe, readCount, () => null);
+  const width = useSyncExternalStore(subscribeWidth, readWidth, () => 0);
+  const countSetting = parseSlotSetting(countRaw);
+  const slots = resolveSlots(countSetting, width, all.length);
+  const pinnedIds = pickPinned(all.map((m) => m.id), parseSaved(raw), slots);
   const pinned = pinnedIds.map((id) => all.find((m) => m.id === id)!).filter(Boolean);
   const rest = all.filter((m) => !pinnedIds.includes(m.id));
   const [open, setOpen] = useState(false);
   const [sheetClosing, setSheetClosing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
+  const [draftCount, setDraftCount] = useState<SlotSetting>("auto");
   const [quick, setQuick] = useState<Quick | null>(null);
   const [quickClosing, setQuickClosing] = useState(false);
   const [drag, setDrag] = useState(0);
@@ -122,11 +143,11 @@ export function BottomNav({ permissions, isOwner, badges = {} }: { permissions: 
 
   const here = tapped ?? pathname;
   const activePinned = pinned.findIndex((m) => isActive(m.href, here));
-  const activeIndex = open && !sheetClosing ? NAV_SLOTS : activePinned >= 0 ? activePinned : rest.some((m) => isActive(m.href, here)) ? NAV_SLOTS : -1;
+  const activeIndex = open && !sheetClosing ? slots : activePinned >= 0 ? activePinned : rest.some((m) => isActive(m.href, here)) ? slots : -1;
   const restBadge = rest.reduce((n, m) => n + (badges[m.id] ?? 0), 0);
 
   // --- Gesten auf der Leiste: gedrückt halten = Schnellmenü, waagerecht wischen = Bereich wechseln
-  function slotWidth() { return (innerRef.current?.clientWidth ?? 0) / (NAV_SLOTS + 1); }
+  function slotWidth() { return (innerRef.current?.clientWidth ?? 0) / (slots + 1); }
   function clearTimer() { if (press.current.timer) { window.clearTimeout(press.current.timer); press.current.timer = null; } }
   function onBarDown(e: PointerEvent<HTMLDivElement>) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -146,7 +167,7 @@ export function BottomNav({ permissions, isOwner, badges = {} }: { permissions: 
     }
     if (press.current.dragging) {
       const w = slotWidth();
-      setDrag(Math.max(-activePinned * w, Math.min((NAV_SLOTS - 1 - activePinned) * w, dx)));
+      setDrag(Math.max(-activePinned * w, Math.min((slots - 1 - activePinned) * w, dx)));
     }
   }
   function onBarUp() {
@@ -168,8 +189,15 @@ export function BottomNav({ permissions, isOwner, badges = {} }: { permissions: 
     if (!isActive(href, pathname)) setTapped(href);
   }
 
+  const draftSlots = resolveSlots(draftCount, width, all.length);
   function toggleDraft(id: string) {
-    setDraft((d) => (d.includes(id) ? d.filter((x) => x !== id) : d.length >= NAV_SLOTS ? d : [...d, id]));
+    setDraft((d) => (d.includes(id) ? d.filter((x) => x !== id) : d.length >= draftSlots ? d : [...d, id]));
+  }
+  function changeDraftCount(value: string) {
+    const next = value === "auto" ? "auto" : Number(value);
+    setDraftCount(next);
+    const n = resolveSlots(next, width, all.length);
+    setDraft((d) => d.slice(0, n));
   }
 
   const pillX = `calc(${Math.max(activeIndex, 0) * 100}% + ${drag}px)`;
@@ -178,7 +206,7 @@ export function BottomNav({ permissions, isOwner, badges = {} }: { permissions: 
   return (
     <>
       <nav className={`tabbar${quick && !quickClosing ? " is-dimmed" : ""}`} aria-label="Hauptnavigation">
-        <div className="tabbar__inner" ref={innerRef} style={{ ["--slots" as string]: NAV_SLOTS + 1 }}
+        <div className="tabbar__inner" ref={innerRef} style={{ ["--slots" as string]: slots + 1 }}
           onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={onBarUp} onPointerCancel={onBarUp}>
           <span className={`tabbar__pill${activeIndex < 0 ? " is-hidden" : ""}${drag ? " is-dragging" : ""}`} aria-hidden="true" style={{ transform: `translateX(${pillX})` }} />
           {pinned.map((m, i) => {
@@ -197,7 +225,7 @@ export function BottomNav({ permissions, isOwner, badges = {} }: { permissions: 
             );
           })}
           <button type="button" className="tabbar__item" aria-expanded={open} aria-controls="mehr-blatt" title="Mehr"
-            data-active={activeIndex === NAV_SLOTS || undefined}
+            data-active={activeIndex === slots || undefined}
             onClick={() => { setQuick(null); if (open) closeSheet(); else { setOpen(true); setEditing(false); } }}>
             <span className={`tabbar__icon tabbar__morph${open && !sheetClosing ? " is-open" : ""}`}><Icon name={open && !sheetClosing ? "x" : "more"} size={24} strokeWidth={1.9} /></span>
             <span className="sr-only">{open ? "Schließen" : "Mehr"}</span>
@@ -248,18 +276,27 @@ export function BottomNav({ permissions, isOwner, badges = {} }: { permissions: 
                     </li>
                   ))}
                 </ul>
-                <button type="button" className="btn sheet__edit" onClick={() => { setDraft(pinnedIds); setEditing(true); }}>Leiste anpassen</button>
+                <button type="button" className="btn sheet__edit" onClick={() => { setDraft(pinnedIds); setDraftCount(countSetting); setEditing(true); }}>Leiste anpassen</button>
               </>
             ) : (
               <>
-                <p className="sheet__hint">Wähle {NAV_SLOTS} Bereiche für die Leiste ({draft.length}/{NAV_SLOTS}).</p>
+                <label className="sheet__count">
+                  <span>Symbole in der Leiste</span>
+                  <select value={String(draftCount)} onChange={(e) => changeDraftCount(e.currentTarget.value)}>
+                    <option value="auto">Automatisch – passend zu diesem Gerät ({autoSlots(width)})</option>
+                    {Array.from({ length: MAX_SLOTS - MIN_SLOTS + 1 }, (_, i) => MIN_SLOTS + i).map((n) => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="sheet__hint">Wähle bis zu {draftSlots} Bereiche für die Leiste ({draft.length}/{draftSlots}). Freie Plätze werden automatisch aufgefüllt.</p>
                 <ul className="sheet__grid">
                   {all.map((m) => {
                     const on = draft.includes(m.id);
                     return (
                       <li key={m.id}>
                         <button type="button" className={`sheet__item${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => toggleDraft(m.id)}
-                          disabled={!on && draft.length >= NAV_SLOTS}>
+                          disabled={!on && draft.length >= draftSlots}>
                           <span className="sheet__icon"><Icon name={on ? "check" : m.icon} size={24} /></span>
                           <span>{m.label}</span>
                         </button>
@@ -269,8 +306,8 @@ export function BottomNav({ permissions, isOwner, badges = {} }: { permissions: 
                 </ul>
                 <div className="sheet__actions">
                   <button type="button" className="btn" onClick={() => setEditing(false)}>Abbrechen</button>
-                  <button type="button" className="btn" onClick={() => { writeSaved([]); setEditing(false); }}>Standard</button>
-                  <button type="button" className="btn btn--primary" disabled={draft.length !== NAV_SLOTS} onClick={() => { writeSaved(draft); setEditing(false); }}>Speichern</button>
+                  <button type="button" className="btn" onClick={() => { writeSaved([]); writeCount("auto"); setEditing(false); }}>Standard</button>
+                  <button type="button" className="btn btn--primary" disabled={draft.length === 0} onClick={() => { writeSaved(draft); writeCount(draftCount); setEditing(false); }}>Speichern</button>
                 </div>
               </>
             )}

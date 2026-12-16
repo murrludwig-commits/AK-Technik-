@@ -12,7 +12,9 @@ function bar() {
   return Array.from(nav.querySelectorAll("a")).map((a) => a.textContent);
 }
 
-beforeEach(() => localStorage.clear());
+/** Bildschirmbreite eines kleinen Handys (4 Symbole), sofern ein Test nichts anderes setzt. */
+function setWidth(w: number) { Object.defineProperty(window, "innerWidth", { configurable: true, value: w }); }
+beforeEach(() => { localStorage.clear(); setWidth(375); });
 
 describe("Untere Leiste", () => {
   it("zeigt Start, Chat, Inventar, Ausweis und „Mehr“", () => {
@@ -53,6 +55,20 @@ describe("Untere Leiste", () => {
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     expect(bar()).toEqual(["Dashboard", "Aufträge", "Kalender", "Aufgaben"]);
     expect(JSON.parse(localStorage.getItem("akt-leiste")!)).toEqual(["dashboard", "auftraege", "kalender", "aufgaben"]);
+  });
+
+  it("zeigt auf Tablet/PC automatisch mehr Symbole", () => {
+    setWidth(1440);
+    render(<BottomNav permissions={[]} isOwner />);
+    const nav = screen.getByRole("navigation", { name: "Hauptnavigation" });
+    expect(nav.querySelectorAll("a").length).toBe(8);
+  });
+
+  it("übernimmt die selbst gewählte Anzahl", () => {
+    localStorage.setItem("akt-leiste-anzahl", "6");
+    render(<BottomNav permissions={[]} isOwner />);
+    const nav = screen.getByRole("navigation", { name: "Hauptnavigation" });
+    expect(nav.querySelectorAll("a").length).toBe(6);
   });
 });
 
