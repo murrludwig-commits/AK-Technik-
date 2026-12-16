@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { requestOrigin } from "@/lib/origin";
@@ -20,13 +21,15 @@ export async function signIn(_prev: ActionResult, form: FormData): Promise<Actio
     return fail(friendlyError(error.message));
   }
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/anmelden/code");
+  if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") { revalidatePath("/", "layout"); redirect("/anmelden/code"); }
+  revalidatePath("/", "layout");
   redirect("/");
 }
 
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  revalidatePath("/", "layout");
   redirect("/anmelden");
 }
 
@@ -61,7 +64,7 @@ async function register(form: FormData, invitationToken: string | null): Promise
     },
   });
   if (error) return fail(friendlyError(error.message));
-  if (data.session) redirect("/");
+  if (data.session) { revalidatePath("/", "layout"); redirect("/"); }
   return ok("Konto angelegt. Bitte bestätige jetzt deine E-Mail-Adresse über den Link, den wir dir geschickt haben.");
 }
 
@@ -111,5 +114,6 @@ export async function activateAccount(_prev: ActionResult, form: FormData): Prom
 
   const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.value, password: password.value });
   if (signInError) return fail("Dein Konto ist aktiviert. Bitte melde dich jetzt mit deiner E-Mail und deinem neuen Passwort an.");
+  revalidatePath("/", "layout");
   redirect("/willkommen");
 }
