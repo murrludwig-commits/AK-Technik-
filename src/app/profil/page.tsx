@@ -9,7 +9,9 @@ import { signOut } from "@/app/auth-actions";
 import { requireUser } from "@/lib/auth";
 import { fullName } from "@/lib/types";
 import { MIN_PASSWORD_LENGTH } from "@/lib/validation";
-import { changePassword, updateOwnProfile } from "./actions";
+import { changePassword, signOutMyDevice, updateOwnProfile } from "./actions";
+import { deviceLabel } from "@/lib/devices";
+import { createClient } from "@/lib/supabase/server";
 import { uploadAvatar } from "@/app/ausweis/actions";
 import { avatarUrl } from "@/lib/avatar";
 
@@ -87,6 +89,13 @@ async function ProfileContent() {
           </ActionForm>
         </section>
 
+        <section className="card" aria-labelledby="h-geraete">
+          <h2 id="h-geraete" className="card__title">Meine Geräte</h2>
+          <Suspense fallback={<p className="muted" style={{ margin: 0 }}>Wird geladen …</p>}>
+            <MyDevices />
+          </Suspense>
+        </section>
+
         <section className="card" aria-labelledby="h-passwort">
           <h2 id="h-passwort" className="card__title">Passwort ändern</h2>
           <ActionForm action={changePassword} submitLabel="Passwort ändern">
@@ -95,6 +104,40 @@ async function ProfileContent() {
           </ActionForm>
         </section>
       </div>
+    </>
+  );
+}
+
+const devFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" });
+
+/** Angemeldete Geräte der Person; ein verlorenes Gerät lässt sich hier abmelden. */
+async function MyDevices() {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_sessions");
+  const rows = (data ?? []) as { id: string; seit: string; aktiv: string; geraet: string | null; ip: string | null; aktuell: boolean }[];
+  if (rows.length === 0) return <p className="muted" style={{ margin: 0 }}>Keine Geräte gefunden.</p>;
+  return (
+    <>
+      <ul className="list">
+        {rows.map((r) => (
+          <li key={r.id} className="list__row" style={{ alignItems: "center", gap: 10 }}>
+            <span style={{ flex: 1 }}>
+              {deviceLabel(r.geraet)} {r.aktuell && <span className="chip chip--ok">dieses Gerät</span>}
+              <br /><span className="muted" style={{ fontSize: 12 }}>angemeldet {devFmt.format(new Date(r.seit))} · zuletzt aktiv {devFmt.format(new Date(r.aktiv))}</span>
+            </span>
+            {!r.aktuell && (
+              <ActionForm action={signOutMyDevice} submitLabel="Abmelden" variant="secondary" className="form form--inline">
+                <input type="hidden" name="session" value={r.id} />
+              </ActionForm>
+            )}
+          </li>
+        ))}
+      </ul>
+      {rows.some((r) => !r.aktuell) && (
+        <ActionForm action={signOutMyDevice} submitLabel="Alle anderen Geräte abmelden" variant="secondary">
+          <input type="hidden" name="all" value="true" />
+        </ActionForm>
+      )}
     </>
   );
 }

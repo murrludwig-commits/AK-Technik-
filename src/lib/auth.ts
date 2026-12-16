@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile, Role } from "@/lib/types";
+import { getSystemState } from "@/lib/system-state";
 
 export interface CurrentUser {
   id: string;
@@ -45,6 +46,9 @@ export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/anmelden");
   if (!user.isOwner && user.profile.status !== "active") redirect("/freigabe");
+  // Wartungs- und Notfallmodus: nur Owner und Admins (die Datenbank sperrt die Rechte zusätzlich selbst)
+  const state = await getSystemState();
+  if (state?.blocked) redirect("/wartung");
   return user;
 }
 

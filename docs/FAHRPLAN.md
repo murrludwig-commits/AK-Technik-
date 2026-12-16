@@ -354,3 +354,9 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Profil → Datenschutz: eigene Daten als Datei herunterladen (Art. 15 DSGVO), Einwilligungen (Fotos, Kontakt für Auftraggeber; Owner kann weitere anlegen), Löschung beantragen/zurückziehen
 - System → Datenschutz: Löschanträge prüfen (Admin-Konten nur durch den Owner), Ablehnung mit Begründung; Zustimmung anonymisiert das Konto („Gelöschtes Mitglied“), löscht Foto, private Dateien, eigene Nachrichten, KI-Gespräche und Einwilligungen und sperrt den Zugang dauerhaft
 - Aufbewahrungsfristen (Owner): Scanprotokoll 6 Monate, gelesene Benachrichtigungen 3 Monate, Protokolle 2 Jahre, Ehemalige nach 2 Jahren anonymisieren; Bereinigung jede Nacht 2:17 Uhr oder von Hand; Protokolle sonst weiterhin unveränderlich
+
+✅ **Phase 10 (Teil 2): Systemsteuerung und Sicherheit (16.12.2026)**
+- System → Steuerung (Owner): Wartungsmodus und Notfallmodus (nur Owner/Admins; Notfall meldet alle Mitglieder sofort ab), Funktionen an/aus – serverseitig in `has_permission`, Owner nie betroffen; Hinweisleiste für Admins, Wartungsseite `/wartung` für alle anderen
+- System: echter Systemstatus (Speicher, Datenbank, aktive Personen, Anmeldungen, Fehler, automatische Abläufe, offene Freigaben/Anträge)
+- System → Sicherheit: angemeldete Geräte, Anmeldeprotokoll (eigenes, da Supabase Free keins führt), Warnungen, Rechte- und Systemänderungen, Person überall abmelden
+- Profil → Meine Geräte: einzelne oder alle anderen Geräte abmelden (verlorenes Gerät, Konzept §12.7)
