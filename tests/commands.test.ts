@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectIntent, findDate, findLocation, findNeeds, findRange, findTime, matchScore, parseCreate, parseReminder, parseSound } from "@/lib/commands/parse";
+import { detectIntent, extractFacts, factsFromMessages, findTitle, findDate, findLocation, findNeeds, findRange, findTime, matchScore, parseCreate, parseReminder, parseSound } from "@/lib/commands/parse";
 
 // Dienstag, 15.12.2026
 const TODAY = "2026-12-15";
@@ -101,5 +101,49 @@ describe("Gerätenamen", () => {
     expect(matchScore("Mischpult", "Digitalmischpult X32")).toBeGreaterThan(0.9);
     expect(matchScore("Bühnenlicht", "Bühnenlicht LED")).toBe(1);
     expect(matchScore("Lautsprecher", "Mikrofonständer")).toBe(0);
+  });
+});
+
+describe("Gedächtnis im Chat", () => {
+  const today = "2026-12-16"; // Mittwoch
+  it("erkennt reine Angaben als Notiz", () => {
+    expect(detectIntent("um 18 Uhr", today).kind).toBe("angaben");
+    expect(detectIntent("Ort ist die Aula", today).kind).toBe("angaben");
+    expect(detectIntent("Name: Frühlingskonzert", today).kind).toBe("angaben");
+    expect(detectIntent("am Freitag", today).kind).toBe("angaben");
+    expect(detectIntent("wir brauchen 4 Mikrofone und das Mischpult", today).kind).toBe("angaben");
+    expect(detectIntent("dabei sind Mia und Max", today).kind).toBe("angaben");
+    expect(detectIntent("Der Termin ist am 20.3.", today).kind).toBe("angaben");
+  });
+  it("lässt Fragen und Übersichten in Ruhe", () => {
+    expect(detectIntent("Welche Termine haben wir morgen?", today).kind).toBe("termine");
+    expect(detectIntent("aufträge diese woche", today).kind).toBe("auftraege");
+    expect(detectIntent("um 18 Uhr?", today).kind).not.toBe("angaben");
+  });
+  it("versteht „aus den Infos“ und „leg das an“ als Anlegen", () => {
+    expect(detectIntent("Erstelle jetzt einen Auftrag aus den Infos", today).kind).toBe("anlegen");
+    expect(detectIntent("Leg das an", today).kind).toBe("anlegen");
+    expect(detectIntent("mach daraus einen Termin", today).kind).toBe("anlegen");
+  });
+  it("setzt die Angaben aus mehreren Nachrichten zusammen", () => {
+    const f = factsFromMessages(["am Freitag", "um 18 Uhr", "Name: Frühlingskonzert", "Ort ist die Aula", "wir brauchen 4 Mikrofone", "dabei sind Mia und Max"], today);
+    expect(f.date).toBe("2026-12-18");
+    expect(f.start).toBe("18:00");
+    expect(f.title).toBe("Frühlingskonzert");
+    expect(f.location).toBe("Aula");
+    expect(f.needs).toEqual([{ qty: 4, name: "Mikrofone" }]);
+    expect(f.peopleText).toContain("Mia");
+  });
+  it("spätere Angaben gelten, Geräte werden ergänzt", () => {
+    const f = factsFromMessages(["um 18 Uhr", "doch lieber um 19 Uhr", "wir brauchen 4 Mikrofone", "wir brauchen 2 Lautsprecher"], today);
+    expect(f.start).toBe("19:00");
+    expect(f.needs.map((n) => n.name)).toEqual(["Mikrofone", "Lautsprecher"]);
+  });
+  it("„aus den Infos“ wird nicht zum Titel", () => {
+    expect(extractFacts("Erstelle einen Auftrag aus den Infos", today).title).toBeUndefined();
+    expect(parseCreate("Erstelle einen Auftrag aus den Infos", today).title).toBeNull();
+  });
+  it("Name über „heißt“", () => {
+    expect(findTitle("Das Ganze heißt Sommerfest 2027")).toBe("Sommerfest 2027");
   });
 });

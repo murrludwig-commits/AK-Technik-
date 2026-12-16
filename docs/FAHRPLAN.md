@@ -408,3 +408,9 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 ### Gesamttest (Prüfprogramme)
 - tests/e2e/gesamttest.e2e.cjs: besucht mit Admin, Schüler und Lehrer alle erreichbaren Seiten und Links und meldet Fehlerseiten, Abstürze, Browser-Fehler und Menüpunkte ohne Berechtigung (erster Lauf: 154 Seiten, 0 Probleme).
 - tests/e2e/formulare.e2e.cjs: legt über jedes „Neu“-Formular (Gerät, Auftrag, Aufgabe, Termin, Vorlage) einen Eintrag an (alle 5 OK).
+
+### AK Info (Befehlsmodus): Gedächtnis im Chat (erledigt)
+- Innerhalb eines Chats merkt sich AK Info alle Angaben (Datum, Uhrzeit, Ort, Name, Geräte, Personen, Art). Reine Angaben („um 18 Uhr“, „Ort ist die Aula“, „Name: …“) werden mit „Notiert“ bestätigt, inkl. Liste des Bekannten und was noch fehlt.
+- „Erstelle einen Auftrag aus den Infos“, „Leg das an“, „Mach daraus einen Termin“ setzen den Vorschlag aus allem Gesammelten zusammen; spätere Angaben überschreiben frühere, Geräte und Personen werden ergänzt.
+- Neuer Chat oder ein angelegter Vorschlag = Gedächtnis beginnt neu.
+- Tests: tests/commands.test.ts (Gedächtnis), tests/e2e/ki-gedaechtnis.e2e.cjs (Gespräch über 6 Nachrichten im echten Chat).

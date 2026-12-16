@@ -8,7 +8,7 @@ import { taskStatusLabel, TASK_DONE } from "@/lib/tasks";
 import { addDays, berlinDay, berlinLocalToIso } from "@/lib/time";
 import type { Tool } from "@/lib/ai/tools";
 import { templateNameFrom } from "@/lib/templates";
-import { detectIntent, findRange, matchScore, parseCreate, parseReminder, type Range, type SoundAction } from "./parse";
+import { detectIntent, extractFacts, factsFromMessages, findRange, matchScore, mergeFacts, parseCreate, parseReminder, type Facts, type Range, type SoundAction } from "./parse";
 
 /**
  * Befehlsmodus von AK Info: führt erkannte Befehle mit den Rechten der Person aus.
@@ -21,7 +21,13 @@ export interface CommandResult {
   sound?: SoundAction;
 }
 
-interface Ctx { supabase: SupabaseClient; user: CurrentUser; now: Date }
+interface Ctx {
+  supabase: SupabaseClient;
+  user: CurrentUser;
+  now: Date;
+  /** Frühere Nachrichten dieses Chats (älteste zuerst, seit dem letzten Vorschlag) – das „Gedächtnis“ */
+  history?: string[];
+}
 
 const dtFmt = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
 const longFmt = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
@@ -44,6 +50,7 @@ function help(user: CurrentUser): string {
   const lines = [
     can(user, "orders.create") || can(user, "calendar.edit") ? "Aufträge und Treffen anlegen – mit Datum, Uhrzeit, Ort, benötigten Geräten und Personen. Alle Genannten werden benachrichtigt, Erinnerungen laufen automatisch." : null,
     can(user, "orders.create") && can(user, "templates.use") ? "Aufträge aus einer Vorlage anlegen („aus Vorlage …“) – Checkliste, Geräte und Zeiten kommen aus der Vorlage" : null,
+    can(user, "orders.create") || can(user, "calendar.edit") ? "Angaben nach und nach sammeln: schreib z. B. erst „um 18 Uhr“, dann „Ort Aula“, dann „Name Frühlingskonzert“ und zum Schluss „Leg das an“ – ich merke mir alles in diesem Chat." : null,
     "Termine, Aufträge, Aufgaben und Erinnerungen anzeigen (heute, morgen, diese/nächste Woche …)",
     can(user, "inventory.view") ? "Geräte suchen, freie Geräte prüfen, defekte Geräte auflisten" : null,
     "Erinnerungen anlegen („erinnere mich …“)",
@@ -94,6 +101,7 @@ export async function runCommand(text: string, ctx: Ctx): Promise<CommandResult>
     case "erinnern": return proposeReminder(intent.text, today, ctx);
     case "suchen": return search(intent.query, ctx);
     case "anlegen": return proposeCreate(intent.text, today, ctx);
+    case "angaben": return noteFacts(intent.text, today, ctx);
     case "sound":
       if (!can(ctx.user, "sound.control")) return noRight("sound.control");
       return { text: "", sound: intent.action };
@@ -242,14 +250,25 @@ async function proposeCreate(text: string, today: string, ctx: Ctx): Promise<Com
   const tplName = templateNameFrom(text);
   if (tplName) return proposeFromTemplate(tplName, text, today, ctx);
   const { supabase, user } = ctx;
-  const p = parseCreate(text, today);
+  // Gedächtnis: Angaben aus früheren Nachrichten dieses Chats, die aktuelle Nachricht hat Vorrang.
+  const cur = parseCreate(text, today);
+  const facts = collectFacts(text, today, ctx);
+  const p = {
+    ...cur,
+    kind: facts.kind ?? cur.kind, eventKind: facts.eventKind ?? cur.eventKind, title: facts.title ?? cur.title,
+    date: facts.date, start: facts.start, end: facts.end, location: facts.location, forAll: facts.forAll,
+    needs: facts.needs, peopleText: facts.peopleText,
+  };
   if (p.kind === "auftrag" && !can(user, "orders.create")) return noRight("orders.create");
   if (p.kind === "termin" && !can(user, "calendar.edit")) return noRight("calendar.edit");
   const missing: string[] = [];
   if (!p.title) missing.push("einen Namen (z. B. „Auftrag Frühlingskonzert …“ oder in Anführungszeichen)");
   if (!p.date) missing.push("ein Datum (z. B. „am 20.3.“ oder „nächsten Freitag“)");
   if (!p.start) missing.push("eine Uhrzeit (z. B. „um 18 Uhr“ oder „von 14 bis 16 Uhr“)");
-  if (missing.length) return { text: `Dafür brauche ich noch ${missing.join(", ")}. Bitte schreib den ganzen Satz noch einmal mit diesen Angaben.` };
+  if (missing.length) {
+    const known = factLines(facts);
+    return { text: `Dafür brauche ich noch ${missing.join(", ")}. Schreib es einfach dazu – ich merke mir alles in diesem Chat.${known.length ? `\n\nBisher weiß ich:\n${bullet(known)}` : ""}` };
+  }
 
   const startIso = berlinLocalToIso(`${p.date}T${p.start}`)!;
   let endIso = p.end ? berlinLocalToIso(`${p.date}T${p.end}`)! : null;
@@ -303,6 +322,36 @@ async function proposeCreate(text: string, today: string, ctx: Ctx): Promise<Com
       },
     },
   };
+}
+
+// ---------------- Gedächtnis: Angaben sammeln ----------------
+
+function collectFacts(text: string, today: string, ctx: Ctx): Facts {
+  return mergeFacts(factsFromMessages(ctx.history ?? [], today), extractFacts(text, today));
+}
+
+const dayFmt = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+
+function factLines(f: Facts): string[] {
+  return [
+    f.kind ? `Art: ${f.kind === "auftrag" ? "Auftrag" : "Termin"}` : null,
+    f.title ? `Name: ${f.title}` : null,
+    f.date ? `Datum: ${dayFmt.format(new Date(`${f.date}T12:00:00Z`))}` : null,
+    f.start ? `Uhrzeit: ${f.start}${f.end ? ` bis ${f.end}` : ""} Uhr` : null,
+    f.location ? `Ort: ${f.location}` : null,
+    f.needs.length ? `Geräte: ${f.needs.map((n) => `${n.qty}× ${n.name}`).join(", ")}` : null,
+    f.peopleText ? `Personen: ${f.peopleText}` : f.forAll ? "Für alle Mitglieder" : null,
+  ].filter(Boolean) as string[];
+}
+
+/** Eine Nachricht nur mit Angaben („um 18 Uhr“, „Ort: Aula“): merken und zeigen, was noch fehlt. */
+function noteFacts(text: string, today: string, ctx: Ctx): CommandResult {
+  const f = collectFacts(text, today, ctx);
+  const missing = [!f.title && "Name", !f.date && "Datum", !f.start && "Uhrzeit"].filter(Boolean) as string[];
+  const next = missing.length
+    ? `Für einen Auftrag oder Termin fehlt noch: ${missing.join(", ")}.`
+    : `Alles Nötige ist da. Schreib „Leg das an“ (oder „Erstelle einen Auftrag aus den Infos“), dann zeige ich dir den Vorschlag zum Bestätigen.`;
+  return { text: `Notiert. Bisher weiß ich:\n${bullet(factLines(f))}\n\n${next}` };
 }
 
 interface TemplateHit { id: string; title: string; start_time: string | null; location: string | null }

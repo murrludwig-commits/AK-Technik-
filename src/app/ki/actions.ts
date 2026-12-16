@@ -289,16 +289,33 @@ export async function forceReleaseLock(): Promise<ActionResult> {
   return ok("Sperre aufgehoben.");
 }
 
+/**
+ * Gedächtnis des Befehlsmodus: die eigenen Nachrichten dieses Chats seit dem letzten Vorschlag
+ * (danach beginnt das Sammeln neu). Älteste zuerst, höchstens 40.
+ */
+async function commandMemory(supabase: Awaited<ReturnType<typeof createClient>>, conversationId: string): Promise<string[]> {
+  const [{ data: msgs }, { data: last }] = await Promise.all([
+    supabase.from("ai_messages").select("display, created_at").eq("conversation_id", conversationId).eq("role", "user").order("id", { ascending: false }).limit(40),
+    supabase.from("ai_actions").select("created_at").eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const since = last?.created_at ? Date.parse(last.created_at as string) : 0;
+  return ((msgs ?? []) as { display: string | null; created_at: string }[])
+    .filter((m) => m.display && !m.display.startsWith(NOTE_PREFIX) && Date.parse(m.created_at) > since)
+    .reverse()
+    .map((m) => m.display as string);
+}
+
 /** Befehlsmodus (ohne KI-Schlüssel): feste Befehle, kein Tageslimit und keine Sperre nötig. */
 async function askCommandMode(user: CurrentUser, question: string, conversationId: string | null, hadAttachment: boolean, opts: { saveUser?: boolean; note?: string } = {}): Promise<AskResult> {
   const supabase = await createClient();
   let conv = conversationId;
+  const history = conversationId ? await commandMemory(supabase, conversationId) : [];
   if (opts.saveUser !== false || !conv) {
     const { data: convId, error: saveErr } = await supabase.rpc("ai_save_message", { p_conversation: conversationId, p_role: "user", p_content: [{ text: question }], p_display: question });
     if (saveErr) return { ok: false, conversationId, messages: [], proposals: [], error: friendlyError(saveErr.message), errorKind: "other" };
     conv = convId as string;
   }
-  const res = await runCommand(question, { supabase, user, now: new Date() });
+  const res = await runCommand(question, { supabase, user, now: new Date(), history });
   let text = hadAttachment ? `Anhänge kann ich im Befehlsmodus nicht auswerten – dafür braucht es eine echte KI.\n\n${res.text}` : res.text;
   if (opts.note) text = `${opts.note}\n\n${text}`;
   const proposals: ChatProposal[] = [];
