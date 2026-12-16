@@ -94,7 +94,11 @@ export async function checkActivationEmail(_prev: ActionResult, form: FormData):
   return ok("Deine E-Mail-Adresse ist freigeschaltet.", { email: email.value });
 }
 
-/** Schritt 2: Passwort festlegen. Name, Rolle und Klasse übernimmt die Datenbank aus der Freischaltung. */
+/**
+ * Schritt 2: Passwort festlegen. Das Konto wird ohne Bestätigungs-Mail angelegt (nur für vorab
+ * freigeschaltete E-Mails); Name, Rolle und Klasse übernimmt die Datenbank aus der Freischaltung.
+ * Danach wird die Person direkt angemeldet.
+ */
 export async function activateAccount(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const email = checkEmail(text(form, "email"));
   if (!email.ok) return fail(email.error);
@@ -102,16 +106,10 @@ export async function activateAccount(_prev: ActionResult, form: FormData): Prom
   if (!password.ok) return fail(password.error);
 
   const supabase = await createClient();
-  const { data: allowed } = await supabase.rpc("pre_registration_check", { p_email: email.value });
-  if (!allowed) return fail("Diese Freischaltung ist nicht mehr gültig. Bitte wende dich an die AK-Leitung.");
-
-  const origin = await requestOrigin();
-  const { data, error } = await supabase.auth.signUp({
-    email: email.value,
-    password: password.value,
-    options: { emailRedirectTo: `${origin}/auth/confirm` },
-  });
+  const { error } = await supabase.rpc("activate_pre_registration", { p_email: email.value, p_password: password.value });
   if (error) return fail(friendlyError(error.message));
-  if (data.session) redirect("/");
-  return ok("Fast geschafft! Wir haben dir eine E-Mail geschickt. Klicke dort auf den Bestätigungslink – danach kannst du dich mit deiner E-Mail und deinem neuen Passwort anmelden.");
+
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.value, password: password.value });
+  if (signInError) return fail("Dein Konto ist aktiviert. Bitte melde dich jetzt mit deiner E-Mail und deinem neuen Passwort an.");
+  redirect("/");
 }

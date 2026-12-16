@@ -8,7 +8,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/validation";
 
 /**
  * Zwei Schritte: 1. E-Mail eingeben (wird geprüft), 2. Passwort aussuchen.
- * Danach ist die Person sofort angemeldet (E-Mail-Bestätigung ist im Projekt ausgeschaltet).
+ * Danach ist die Person sofort angemeldet – ohne Bestätigungs-Mail (nur für vorab freigeschaltete E-Mails).
  */
 export function Activation() {
   const [checked, checkAction, checking] = useActionState(checkActivationEmail, IDLE);
