@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-// Browsertest: Konto aktivieren (Schritt 1 E-Mail, Schritt 2 Passwort). Legt kein Konto an.
+// Browsertest: Konto aktivieren (Schritt 1 E-Mail, Schritt 2 Passwort). Legt ein Konto an – danach löschen.
 const { chromium } = require("playwright");
 const BASE = process.env.BASE ?? "http://localhost:3123";
 const EMAIL = process.env.VORAB_EMAIL ?? "e2e-vorab@test.invalid";
@@ -29,8 +29,13 @@ const EMAIL = process.env.VORAB_EMAIL ?? "e2e-vorab@test.invalid";
   await page.getByLabel("Neues Passwort").evaluate((el) => el.removeAttribute("minlength"));
   await page.getByLabel("Passwort wiederholen").evaluate((el) => el.removeAttribute("minlength"));
   await page.getByRole("button", { name: "Konto aktivieren" }).click();
-  await page.getByText("mindestens 10 Zeichen").waitFor({ timeout: 15000 });
+  await page.getByRole("alert").filter({ hasText: "Das Passwort braucht mindestens 10 Zeichen." }).waitFor({ timeout: 15000 });
   check("Zu kurzes Passwort wird abgelehnt", true);
+  await page.getByLabel("Neues Passwort").fill("Vorabtest-2026!");
+  await page.getByLabel("Passwort wiederholen").fill("Vorabtest-2026!");
+  await page.getByRole("button", { name: "Konto aktivieren" }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/aktivieren"), { timeout: 20000, waitUntil: "commit" });
+  check("Ohne Bestätigungs-Mail sofort angemeldet (Klassen-Abfrage oder Startseite)", /\/profil\/klasse|^\/$/.test(new URL(page.url()).pathname));
   await page.screenshot({ path: process.env.SHOT ?? "aktivieren.png" });
   await browser.close();
   console.log(results.join("\n"));
