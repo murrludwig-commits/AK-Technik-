@@ -8,6 +8,16 @@ export type Intent =
   | { kind: "hilfe" }
   | { kind: "anlegen"; text: string }
   | { kind: "angaben"; text: string }
+  | { kind: "aufgabe"; text: string }
+  | { kind: "ausleihen"; text: string }
+  | { kind: "zurueckgeben"; text: string }
+  | { kind: "defekt_melden"; text: string }
+  | { kind: "verschieben"; text: string }
+  | { kind: "absagen"; query: string }
+  | { kind: "wer_hat"; query: string | null }
+  | { kind: "wer_dabei"; query: string | null; date: string | null }
+  | { kind: "checkliste"; query: string }
+  | { kind: "kontakt"; query: string }
   | { kind: "termine"; range: Range }
   | { kind: "auftraege"; range: Range }
   | { kind: "defekt" }
@@ -305,6 +315,21 @@ export function detectIntent(text: string, today: string): Intent {
   if (CONTEXT_CREATE.test(low)) return { kind: "anlegen", text: t };
   const sound = parseSound(t);
   if (sound) return { kind: "sound", action: sound };
+  // ---- Fragen: Ausleihen, Beteiligte, Checkliste, Ansprechpartner
+  if (/\b(?:was|welche geraete|welche sachen)\s+(?:habe|hab)\s+ich\s+(?:noch\s+|gerade\s+)?(?:ausgeliehen|geliehen)\b|\bmeine ausleihen\b/.test(low)) return { kind: "wer_hat", query: null };
+  let mq: RegExpExecArray | null;
+  if ((mq = /^wer\s+hat\s+(?:gerade\s+|noch\s+|eigentlich\s+)?(?:den|die|das|unser(?:e|en)?|ein(?:e|en)?)?\s*(.+?)\s*\??$/.exec(low)) && !/\b(zeit|lust|dienst)\b/.test(mq[1])) return { kind: "wer_hat", query: cleanName(mq[1]) };
+  if (/^bin\s+ich\b.*\b(eingeteilt|dabei|eingetragen|eingeplant)\b/.test(low)) return { kind: "wer_dabei", query: null, date: findDate(t, today)?.date ?? null };
+  if ((mq = /^wer\s+(?:ist|sind|macht|machen|hilft|helfen)\s+(?:alles\s+|denn\s+)?(?:beim|bei der|bei dem|bei|im|in der|fuer (?:das|den|die))\s+(.+?)\s*(?:dabei|mit|eingeteilt|eingetragen)?\s*\??$/.exec(low))) return { kind: "wer_dabei", query: cleanName(mq[1]), date: null };
+  if ((mq = /\b(?:was fehlt(?: noch)?|was ist noch offen|offene punkte|checkliste)\s+(?:beim|bei der|bei dem|bei|fuer das|fuer den|fuer die|fuer|vom|von der|von|zum|zur|im)\s+(.+?)\s*\??$/.exec(low))) return { kind: "checkliste", query: cleanName(mq[1]) };
+  if ((mq = /\b(?:ansprechpartner(?:in)?|kontakt(?:person)?|auftraggeber(?:in)?)\s+(?:fuer das|fuer den|fuer die|fuer|bei der|bei dem|beim|bei|vom|von der|von|zum|zur|im|in der)\s+(.+?)\s*\??$/.exec(low))) return { kind: "kontakt", query: cleanName(mq[1]) };
+  // ---- Ändern: Aufgaben, Ausleihe, Rückgabe, Defekt, Verschieben, Absagen
+  if (/\b(?:neue aufgabe|aufgabe:|aufgabe anlegen|aufgabe erstellen|to-?do:)|\b(?:lege?|erstelle?|mach|trag(?:e)?)\s+(?:eine\s+|ne\s+)?(?:neue\s+)?aufgabe\b/.test(low)) return { kind: "aufgabe", text: t };
+  if (/^(?:ich\s+)?(?:nehme|leihe|borge|hole)\s+(?:mir\s+)?\S/.test(low) || /\b(?:ausleihen|leih(?:e)? mir)\b/.test(low)) return { kind: "ausleihen", text: t };
+  if (/\b(?:zurueckgegeben|zurueckgebracht|abgegeben|zurueckgeben|zurueckbringen)\b|\b(?:gebe|bringe)\b.+\bzurueck\b/.test(low)) return { kind: "zurueckgeben", text: t };
+  if (!/^(?:welche|was|zeig|zeige|liste|gibt es)\b/.test(low) && (/\b(?:ist|sind|wurde|wurden|scheint)\b.*\b(?:kaputt|defekt|beschaedigt|kaputtgegangen|hinueber)\b/.test(low) || /\b(?:funktioniert|funktionieren|geht|gehen)\s+nicht(?:\s+mehr)?\b/.test(low))) return { kind: "defekt_melden", text: t };
+  if (/^(?:bitte\s+)?(?:verschieb(?:e)?|verleg(?:e)?)\s+.+\s+(?:auf|nach)\s+.+$/.test(low)) return { kind: "verschieben", text: t };
+  if ((mq = /^(?:bitte\s+)?sag(?:e)?\s+(?:den\s+|die\s+|das\s+)?(.+?)\s+ab[.!]*$/.exec(low)) || (mq = /^(?:den\s+|die\s+|das\s+)?(.+?)\s+absagen[.!]*$/.exec(low))) return { kind: "absagen", query: cleanName(mq[1]) };
   if (/^(erinnere|erinner)\s+(mich|uns|alle)\b/.test(low) || /\berinnerung\b.*\b(an|fuer|fuer|um|am)\b/.test(low) && /\b(neue|lege|leg|setz|erstell|mach)/.test(low)) return { kind: "erinnern", text: t };
   if (/\b(meine|zeig|zeige|welche|liste)?\s*erinnerungen\b/.test(low)) return { kind: "erinnerungen" };
   if (/\b(lege?|leg|erstelle?|mach|trag|trage|plane?|neue[rn]?|neues|anlegen|eintragen|setze?)\b/.test(low) && (ORDER_WORDS.test(low) || EVENT_WORDS.some(([re]) => re.test(low)))) {
@@ -361,7 +386,7 @@ export function stem(word: string): string {
 /** Bewertet, wie gut ein Gerätename zu einer Anfrage passt (0 = gar nicht). */
 export function matchScore(query: string, name: string): number {
   const base = (w: string) => w.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "");
-  const q = query.split(/\s+/).map(base).filter((w) => w.length >= 2);
+  const q = query.split(/[\s\-/(),]+/).map(base).filter((w) => w.length >= 2);
   const n = name.split(/[\s\-/(),]+/).map(base).filter(Boolean);
   if (!q.length) return 0;
   let hits = 0;
@@ -447,4 +472,74 @@ export function mergeFacts(base: Facts, add: Partial<Facts>): Facts {
 /** Alle Angaben aus den bisherigen Nachrichten eines Chats (älteste zuerst). */
 export function factsFromMessages(messages: string[], today: string): Facts {
   return messages.reduce((acc, m) => mergeFacts(acc, extractFacts(m, today)), emptyFacts());
+}
+
+
+// ---------------- Weitere Befehle: Hilfsfunktionen ----------------
+
+/** Artikel, Füllwörter und Datumsangaben am Rand eines Namens entfernen. */
+export function cleanName(s: string): string {
+  return s
+    .replace(/\b(?:am|um|bis|ab)\s+.*$/, "")
+    .replace(/^(?:der|die|das|den|dem|unser(?:e|en|em)?|ein(?:e|en|em)?|mein(?:e|en|em)?)\s+/, "")
+    .replace(/[?!.]+$/, "")
+    .trim();
+}
+
+/** „Neue Aufgabe: Kabel aufrollen für Mia bis Freitag 16 Uhr“ */
+export function parseTask(text: string, today: string): { title: string | null; peopleText: string; due: { date: string | null; time: string | null } } {
+  const t = norm(text);
+  const quoted = /[„"“»']([^"“”«']{2,120})["“”«']/.exec(t);
+  let title: string | null = quoted ? quoted[1].trim() : null;
+  if (!title) {
+    const m = /(?:aufgabe|to-?do)\s*:?\s*(?:an(?:legen)?\s*:?\s*)?(.+)$/i.exec(t);
+    if (m) title = m[1].split(/\s+(?:für|fuer|bis|zum|zur|am|an)\s+/i)[0].replace(/^(?:an|anlegen|erstellen)\s*:?\s*/i, "").trim() || null;
+  }
+  if (title && title.length < 2) title = null;
+  const who = /\b(?:für|fuer|an)\s+((?:[A-ZÄÖÜ][\wäöüß-]+)(?:\s+(?:und|,)\s*[A-ZÄÖÜ][\wäöüß-]+|\s+[A-ZÄÖÜ][\wäöüß-]+)*)/.exec(t);
+  const dueText = /\bbis\s+(.+)$/i.exec(t)?.[1] ?? "";
+  const d = dueText ? findDate(dueText, today) : null;
+  const tm = dueText ? findTime(dueText) : null;
+  return { title, peopleText: who ? who[1] : "", due: { date: d?.date ?? null, time: tm?.start ?? null } };
+}
+
+/** „Ich nehme 2 Funkmikros bis Montag“ / „Mischpult ausleihen“ */
+export function parseLoan(text: string, today: string): { qty: number; name: string; due: string | null } {
+  const t = norm(text);
+  const due = /\bbis\s+(.+)$/i.exec(t)?.[1];
+  const core = t.replace(/\bbis\s+.+$/i, "")
+    .replace(/^(?:ich\s+)?(?:nehme|leihe|borge|hole)\s+(?:mir\s+)?/i, "")
+    .replace(/\b(?:aus|mit)\b\s*$/i, "")
+    .replace(/\b(?:ausleihen|leih(?:e)? mir)\b/gi, "")
+    .replace(/^(?:bitte\s+|ich\s+(?:möchte|moechte|will)\s+)/i, "")
+    .trim();
+  const q = /^(\d{1,3})\s*x?\s+(.+)$/i.exec(core) || new RegExp(`^(${Object.keys(NUMBER_WORDS).join("|")})\\s+(.+)$`, "i").exec(core);
+  const qty = q ? (/^\d/.test(q[1]) ? Number(q[1]) : NUMBER_WORDS[q[1].toLowerCase()]) : 1;
+  const name = cleanName(fold(q ? q[2] : core));
+  return { qty, name, due: due ? findDate(due, today)?.date ?? null : null };
+}
+
+/** „Mischpult zurückgegeben“, „Ich gebe die Funkmikros zurück“ */
+export function parseReturn(text: string): string {
+  return cleanName(fold(text)
+    .replace(/\b(?:ich\s+)?(?:habe|hab|gebe|bringe)\b/g, "")
+    .replace(/\b(?:zurueckgegeben|zurueckgebracht|abgegeben|zurueckgeben|zurueckbringen|zurueck|wieder)\b/g, "")
+    .replace(/\s+/g, " ").trim());
+}
+
+/** „Der Beamer im Raum 12 ist kaputt, Lampe flackert“ → Gerätename + Notiz */
+export function parseDefect(text: string): { name: string; note: string } {
+  const f = fold(text);
+  const m = /^(.+?)\s+(?:ist|sind|wurde|wurden|scheint|funktioniert|funktionieren|geht|gehen)\b/.exec(f);
+  const raw = m ? m[1] : f;
+  const name = cleanName(raw.replace(/\s+(?:im|in der|in|auf der|auf dem)\s+(?:raum|aula|halle|zimmer|lager)\b.*$/, ""));
+  return { name, note: norm(text).slice(0, 300) };
+}
+
+/** „Verschieb das Frühlingskonzert auf 19 Uhr / auf den 20.3. um 18 Uhr“ */
+export function parseReschedule(text: string, today: string): { name: string; date: string | null; time: string | null } {
+  const t = norm(text);
+  const m = /^(?:bitte\s+)?(?:verschieb(?:e)?|verleg(?:e)?)\s+(.+?)\s+(?:auf|nach)\s+(.+)$/i.exec(t);
+  if (!m) return { name: "", date: null, time: null };
+  return { name: cleanName(fold(m[1])), date: findDate(m[2], today)?.date ?? null, time: findTime(m[2])?.start ?? null };
 }

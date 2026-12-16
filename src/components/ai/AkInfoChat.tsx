@@ -233,9 +233,14 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
             </div>
           </div>
         )}
-        {messages.map((m) => (
+        {messages.map((m, i) => (
           <div key={m.id} className={`ai-msg ai-msg--${m.role}`}>
             {m.role === "note" ? <span>{m.text}</span> : <Rich text={m.text} />}
+            {m.choices && m.choices.length > 0 && i === messages.length - 1 && !pending && (
+              <div className="ai-choices" role="group" aria-label="Antwort auswählen">
+                {m.choices.map((c) => <button key={c} type="button" className="ai-suggestion" onClick={() => send(c)} disabled={blocked}>{c}</button>)}
+              </div>
+            )}
           </div>
         ))}
         {proposals.map((p) => (

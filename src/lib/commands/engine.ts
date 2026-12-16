@@ -8,7 +8,10 @@ import { taskStatusLabel, TASK_DONE } from "@/lib/tasks";
 import { addDays, berlinDay, berlinLocalToIso } from "@/lib/time";
 import type { Tool } from "@/lib/ai/tools";
 import { templateNameFrom } from "@/lib/templates";
-import { detectIntent, extractFacts, factsFromMessages, findRange, matchScore, mergeFacts, parseCreate, parseReminder, type Facts, type Range, type SoundAction } from "./parse";
+import {
+  detectIntent, extractFacts, factsFromMessages, findRange, matchScore, mergeFacts, parseCreate, parseDefect, parseLoan,
+  parseReminder, parseReschedule, parseReturn, parseTask, type Facts, type Range, type SoundAction,
+} from "./parse";
 
 /**
  * Befehlsmodus von AK Info: führt erkannte Befehle mit den Rechten der Person aus.
@@ -17,6 +20,8 @@ import { detectIntent, extractFacts, factsFromMessages, findRange, matchScore, m
 
 export interface CommandResult {
   text: string;
+  /** Antwortknöpfe zum Antippen (werden als nächste Nachricht gesendet) */
+  choices?: string[];
   proposal?: { tool: string; args: Record<string, unknown>; summary: string };
   sound?: SoundAction;
 }
@@ -102,6 +107,16 @@ export async function runCommand(text: string, ctx: Ctx): Promise<CommandResult>
     case "suchen": return search(intent.query, ctx);
     case "anlegen": return proposeCreate(intent.text, today, ctx);
     case "angaben": return noteFacts(intent.text, today, ctx);
+    case "aufgabe": return proposeTask(intent.text, today, ctx);
+    case "ausleihen": return proposeLoan(intent.text, today, ctx);
+    case "zurueckgeben": return proposeReturn(intent.text, ctx);
+    case "defekt_melden": return proposeDefect(intent.text, ctx);
+    case "verschieben": return proposeReschedule(intent.text, today, ctx);
+    case "absagen": return proposeCancel(intent.query, ctx);
+    case "wer_hat": return whoHas(intent.query, ctx);
+    case "wer_dabei": return whoIsIn(intent.query, intent.date, ctx);
+    case "checkliste": return openChecklist(intent.query, ctx);
+    case "kontakt": return contactFor(intent.query, ctx);
     case "sound":
       if (!can(ctx.user, "sound.control")) return noRight("sound.control");
       return { text: "", sound: intent.action };
@@ -267,7 +282,7 @@ async function proposeCreate(text: string, today: string, ctx: Ctx): Promise<Com
   if (!p.start) missing.push("eine Uhrzeit (z. B. „um 18 Uhr“ oder „von 14 bis 16 Uhr“)");
   if (missing.length) {
     const known = factLines(facts);
-    return { text: `Dafür brauche ich noch ${missing.join(", ")}. Schreib es einfach dazu – ich merke mir alles in diesem Chat.${known.length ? `\n\nBisher weiß ich:\n${bullet(known)}` : ""}` };
+    return { text: `Dafür brauche ich noch ${missing.join(", ")}. Schreib es einfach dazu – ich merke mir alles in diesem Chat.${known.length ? `\n\nBisher weiß ich:\n${bullet(known)}` : ""}`, choices: missingChoices(facts, today) };
   }
 
   const startIso = berlinLocalToIso(`${p.date}T${p.start}`)!;
@@ -351,7 +366,18 @@ function noteFacts(text: string, today: string, ctx: Ctx): CommandResult {
   const next = missing.length
     ? `Für einen Auftrag oder Termin fehlt noch: ${missing.join(", ")}.`
     : `Alles Nötige ist da. Schreib „Leg das an“ (oder „Erstelle einen Auftrag aus den Infos“), dann zeige ich dir den Vorschlag zum Bestätigen.`;
-  return { text: `Notiert. Bisher weiß ich:\n${bullet(factLines(f))}\n\n${next}` };
+  return { text: `Notiert. Bisher weiß ich:\n${bullet(factLines(f))}\n\n${next}`, choices: missing.length ? missingChoices(f, today) : ["Leg das an"] };
+}
+
+/** Antwortknöpfe für das, was als Nächstes fehlt (Datum vor Uhrzeit; einen Namen kann man nicht vorschlagen). */
+function missingChoices(f: Facts, today: string): string[] | undefined {
+  if (!f.date) {
+    const wd = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+    const d = new Date(`${today}T12:00:00Z`).getUTCDay();
+    return ["heute", "morgen", `am ${wd[5]}`, `am ${wd[6]}`].filter((x, i) => i < 2 || (i === 2 ? d !== 5 : d !== 6));
+  }
+  if (!f.start) return ["um 14 Uhr", "um 16 Uhr", "um 18 Uhr", "um 19 Uhr"];
+  return undefined;
 }
 
 interface TemplateHit { id: string; title: string; start_time: string | null; location: string | null }
@@ -406,6 +432,188 @@ async function proposeFromTemplate(name: string, text: string, today: string, { 
 // ---------------------------------------------------------------- Ausführende Werkzeuge (nach Bestätigung)
 
 const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v);
+
+// ---------------- Aufgaben, Ausleihe, Defekt, Aufträge ändern ----------------
+
+type OrderHit = { id: string; order_number: string; title: string; starts_at: string; ends_at: string; status: string; location: string | null; client: string | null; lead_id: string | null };
+const dmy = (iso: string) => iso.split("-").reverse().join(".");
+
+/** Aufträge, die die Person sehen darf, nach Ähnlichkeit zum Suchbegriff (Nummer oder Titel). */
+async function matchOrders(query: string, supabase: SupabaseClient, onlyOpen = true): Promise<OrderHit[]> {
+  let q = supabase.from("orders").select("id, order_number, title, starts_at, ends_at, status, location, client, lead_id").order("starts_at", { ascending: true }).limit(500);
+  if (onlyOpen) q = q.not("status", "in", "(abgeschlossen,abgebrochen)");
+  const { data } = await q;
+  const rows = (data ?? []) as OrderHit[];
+  const nr = /^a-?(\d+)$/i.exec(query.trim());
+  if (nr) return rows.filter((r) => r.order_number === `A-${nr[1].padStart(5, "0")}`);
+  return rows.map((r) => ({ r, s: matchScore(query, r.title) })).filter((x) => x.s >= 0.99).map((x) => x.r);
+}
+
+/** Eindeutigen Auftrag finden – sonst Rückfrage mit Knöpfen. */
+async function oneOrder(query: string, ctx: Ctx, choice: (nr: string) => string, onlyOpen = true): Promise<{ order?: OrderHit; reply?: CommandResult }> {
+  if (!can(ctx.user, "orders.view")) return { reply: noRight("orders.view") };
+  const hits = await matchOrders(query, ctx.supabase, onlyOpen);
+  if (!hits.length) return { reply: { text: `Ich finde keinen ${onlyOpen ? "offenen " : ""}Auftrag zu „${query}“. Prüfe den Namen oder nenne die Auftragsnummer (z. B. A-00012).` } };
+  if (hits.length > 1) {
+    const upcoming = hits.filter((h) => Date.parse(h.ends_at) > Date.now());
+    if (upcoming.length === 1) return { order: upcoming[0] };
+    return { reply: { text: "Ich habe mehrere passende Aufträge gefunden. Welchen meinst du?", choices: hits.slice(0, 4).map((h) => choice(h.order_number)) } };
+  }
+  return { order: hits[0] };
+}
+
+async function proposeTask(text: string, today: string, { supabase, user }: Ctx): Promise<CommandResult> {
+  if (!can(user, "tasks.manage")) return noRight("tasks.manage");
+  const p = parseTask(text, today);
+  if (!p.title) return { text: "Wie soll die Aufgabe heißen? Schreib z. B. „Neue Aufgabe: Kabel aufrollen für Mia bis Freitag“." };
+  const { data: memberRows } = await supabase.rpc("active_members");
+  const members = (memberRows ?? []) as Member[];
+  const people = p.peopleText ? resolvePeople(p.peopleText, members) : { found: [], ambiguous: [], unknown: [] };
+  if (people.ambiguous.length) {
+    const a = people.ambiguous[0];
+    return { text: `Wen meinst du mit „${a.word}“?`, choices: a.options.slice(0, 4).map((o) => `Neue Aufgabe: ${p.title} für ${o.name}${p.due.date ? ` bis ${dmy(p.due.date)}` : ""}`) };
+  }
+  const due = p.due.date ? berlinLocalToIso(`${p.due.date}T${p.due.time ?? "18:00"}`) : null;
+  const lines = [
+    `Aufgabe „${p.title}“`,
+    people.found.length ? `Zuständig: ${people.found.map((m) => m.name).join(", ")}` : "Noch niemand zuständig",
+    due ? `Frist: ${longFmt.format(new Date(due))} Uhr` : "Ohne Frist",
+    people.unknown.length ? `Unbekannte Personen (werden übergangen): ${people.unknown.join(", ")}` : null,
+  ].filter(Boolean) as string[];
+  return { text: "Soll ich diese Aufgabe anlegen?", proposal: { tool: "aufgabe_befehl", summary: lines.join("\n"), args: { titel: p.title, personen: people.found.map((m) => m.id), frist: due ?? "" } } };
+}
+
+async function proposeLoan(text: string, today: string, { supabase, user }: Ctx): Promise<CommandResult> {
+  if (!can(user, "inventory.edit")) return { text: "Ausleihen trägt im AK Technik Center nur ein, wer Inventar bearbeiten darf. Sag einem Administrator oder Mitarbeiter Bescheid – er trägt die Ausleihe für dich ein." };
+  const p = parseLoan(text, today);
+  if (p.name.length < 2) return { text: "Welches Gerät möchtest du ausleihen? Z. B. „Ich nehme 2 Funkmikros bis Montag“." };
+  const hits = (await matchItems(p.name, supabase)).filter((h) => !["defekt", "in_reparatur", "vermisst", "ausgemustert"].includes(h.condition));
+  if (!hits.length) return { text: `Ich finde kein einsatzbereites Gerät zu „${p.name}“.` };
+  if (hits.length > 1) return { text: "Welches Gerät genau?", choices: hits.slice(0, 4).map((h) => `Ich nehme ${p.qty} ${h.inventory_number}${p.due ? ` bis ${dmy(p.due)}` : ""}`) };
+  const it = hits[0];
+  const qty = Math.min(p.qty, it.quantity);
+  return {
+    text: "Soll ich die Ausleihe eintragen?",
+    proposal: { tool: "ausleihe_befehl", summary: [`Ausleihe an dich: ${qty}× ${it.name} (${it.inventory_number})`, p.due ? `Zurück bis: ${dmy(p.due)}` : "Ohne Rückgabedatum"].join("\n"), args: { item_id: it.id, menge: qty, bis: p.due ?? "" } },
+  };
+}
+
+type LoanRow = { id: string; quantity: number; due_at: string | null; item: { name: string; inventory_number: string } };
+
+async function proposeReturn(text: string, { supabase, user }: Ctx): Promise<CommandResult> {
+  if (!can(user, "inventory.edit")) return { text: "Rückgaben trägt nur ein, wer Inventar bearbeiten darf. Gib das Gerät bei einem Administrator oder Mitarbeiter ab." };
+  const name = parseReturn(text);
+  const { data } = await supabase.from("loans").select("id, quantity, due_at, item:items(name, inventory_number)").eq("borrower_id", user.id).is("returned_at", null).limit(50);
+  const loans = (data ?? []) as unknown as LoanRow[];
+  if (!loans.length) return { text: "Du hast gerade nichts ausgeliehen." };
+  const hits = name.length >= 2 ? loans.filter((l) => matchScore(name, l.item.name) >= 0.99 || l.item.inventory_number.toLowerCase() === name) : loans;
+  if (!hits.length) return { text: `Unter deinen Ausleihen finde ich nichts zu „${name}“.`, choices: loans.slice(0, 4).map((l) => `${l.item.inventory_number} zurückgegeben`) };
+  if (hits.length > 1) return { text: "Welche Ausleihe gibst du zurück?", choices: hits.slice(0, 4).map((l) => `${l.item.inventory_number} zurückgegeben`) };
+  const l = hits[0];
+  return { text: "Soll ich die Rückgabe eintragen?", proposal: { tool: "rueckgabe_befehl", summary: `Rückgabe: ${l.quantity}× ${l.item.name} (${l.item.inventory_number})`, args: { loan_id: l.id } } };
+}
+
+async function proposeDefect(text: string, { supabase, user }: Ctx): Promise<CommandResult> {
+  if (!can(user, "inventory.view")) return noRight("inventory.view");
+  const p = parseDefect(text);
+  if (p.name.length < 2) return { text: "Welches Gerät ist kaputt? Z. B. „Der Beamer im Raum 12 ist kaputt, die Lampe flackert“." };
+  const hits = await matchItems(p.name, supabase);
+  if (!hits.length) return { text: `Ich finde kein Gerät zu „${p.name}“. Nenne den Namen oder die Inventarnummer.` };
+  if (hits.length > 1) return { text: "Welches Gerät genau?", choices: hits.slice(0, 4).map((h) => `${h.inventory_number} ist kaputt`) };
+  const it = hits[0];
+  return { text: "Soll ich das Gerät als defekt melden?", proposal: { tool: "defekt_befehl", summary: `Defekt melden: ${it.name} (${it.inventory_number})\nNotiz: ${p.note}\nDie Inventar-Verantwortlichen werden benachrichtigt.`, args: { item_id: it.id, notiz: p.note } } };
+}
+
+async function proposeReschedule(text: string, today: string, ctx: Ctx): Promise<CommandResult> {
+  if (!can(ctx.user, "orders.edit")) return noRight("orders.edit");
+  const p = parseReschedule(text, today);
+  if (!p.date && !p.time) return { text: "Worauf soll ich verschieben? Z. B. „Verschieb das Frühlingskonzert auf 19 Uhr“ oder „… auf den 20.3. um 18 Uhr“." };
+  const target = [p.date ? dmy(p.date) : "", p.time ? `${p.time} Uhr` : ""].filter(Boolean).join(" ");
+  const { order, reply } = await oneOrder(p.name, ctx, (nr) => `Verschieb ${nr} auf ${target}`);
+  if (!order) return reply!;
+  const oldStart = new Date(order.starts_at);
+  const dur = Date.parse(order.ends_at) - oldStart.getTime();
+  const day = p.date ?? berlinDay(oldStart);
+  const time = p.time ?? new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(oldStart);
+  const startIso = berlinLocalToIso(`${day}T${time}`);
+  if (!startIso) return { text: "Das neue Datum verstehe ich nicht." };
+  if (Date.parse(startIso) < Date.now()) return { text: "Der neue Zeitpunkt liegt in der Vergangenheit." };
+  const endIso = new Date(Date.parse(startIso) + dur).toISOString();
+  return {
+    text: "Soll ich den Auftrag verschieben? Alle Beteiligten werden benachrichtigt.",
+    proposal: { tool: "auftrag_verschieben_befehl", summary: `${order.order_number} „${order.title}“\nBisher: ${longFmt.format(oldStart)} Uhr\nNeu: ${longFmt.format(new Date(startIso))} Uhr (Dauer bleibt gleich)`, args: { order_id: order.id, beginn: startIso, ende: endIso } },
+  };
+}
+
+async function proposeCancel(query: string, ctx: Ctx): Promise<CommandResult> {
+  if (!can(ctx.user, "orders.edit")) return noRight("orders.edit");
+  const { order, reply } = await oneOrder(query, ctx, (nr) => `Sag ${nr} ab`);
+  if (!order) return reply!;
+  return {
+    text: "Soll ich den Auftrag absagen? Alle Beteiligten werden benachrichtigt, Reservierungen werden frei.",
+    proposal: { tool: "auftrag_absagen_befehl", summary: `Absagen: ${order.order_number} „${order.title}“ am ${longFmt.format(new Date(order.starts_at))} Uhr`, args: { order_id: order.id } },
+  };
+}
+
+async function whoHas(query: string | null, { supabase, user }: Ctx): Promise<CommandResult> {
+  if (query === null) {
+    const { data } = await supabase.from("loans").select("id, quantity, due_at, item:items(name, inventory_number)").eq("borrower_id", user.id).is("returned_at", null).limit(50);
+    const rows = (data ?? []) as unknown as LoanRow[];
+    if (!rows.length) return { text: "Du hast gerade nichts ausgeliehen." };
+    return { text: `Du hast gerade ausgeliehen:\n${bullet(rows.map((r) => `${r.quantity}× ${r.item.name} (${r.item.inventory_number})${r.due_at ? ` – zurück bis ${dmy(r.due_at)}` : ""}`))}` };
+  }
+  if (!can(user, "inventory.view")) return noRight("inventory.view");
+  const items = await matchItems(query, supabase);
+  if (!items.length) return { text: `Ich finde kein Gerät zu „${query}“.` };
+  const { data } = await supabase.from("loans").select("quantity, due_at, borrower_name, borrower_id, item_id").in("item_id", items.map((i) => i.id)).is("returned_at", null);
+  const loans = (data ?? []) as { quantity: number; due_at: string | null; borrower_name: string | null; borrower_id: string | null; item_id: string }[];
+  if (!loans.length) return { text: `${items.length === 1 ? `„${items[0].name}“ ist` : "Diese Geräte sind"} gerade nicht ausgeliehen.` };
+  const ids = [...new Set(loans.map((l) => l.borrower_id).filter(Boolean) as string[])];
+  const names = await namesOf(supabase, ids);
+  const nameMap = new Map(ids.map((id, i) => [id, names[i]]));
+  const itemName = new Map(items.map((i) => [i.id, `${i.name} (${i.inventory_number})`]));
+  return { text: `Ausgeliehen:\n${bullet(loans.map((l) => `${l.quantity}× ${itemName.get(l.item_id)} – ${l.borrower_id ? nameMap.get(l.borrower_id) ?? "Mitglied" : l.borrower_name ?? "extern"}${l.due_at ? `, zurück bis ${dmy(l.due_at)}` : ""}`))}` };
+}
+
+async function whoIsIn(query: string | null, date: string | null, ctx: Ctx): Promise<CommandResult> {
+  const { supabase, user } = ctx;
+  if (query === null) {
+    const { data } = await supabase.from("order_members").select("order:orders(order_number, title, starts_at, status)").eq("user_id", user.id).limit(200);
+    type O = { order_number: string; title: string; starts_at: string; status: string };
+    const rows = ((data ?? []) as unknown as { order: O | null }[])
+      .map((r) => r.order).filter((o): o is O => Boolean(o) && !["abgeschlossen", "abgebrochen"].includes(o!.status) && Date.parse(o!.starts_at) > Date.now() - 86400_000)
+      .filter((o) => !date || berlinDay(new Date(o.starts_at)) === date)
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    if (!rows.length) return { text: date ? `Am ${dmy(date)} bist du bei keinem Auftrag eingeteilt.` : "Du bist gerade bei keinem kommenden Auftrag eingeteilt." };
+    return { text: `${date ? `Am ${dmy(date)}` : "Demnächst"} bist du eingeteilt bei:\n${bullet(rows.slice(0, 15).map((o) => `${when(o.starts_at)} – ${o.title} (${o.order_number})`))}` };
+  }
+  const { order, reply } = await oneOrder(query, ctx, (nr) => `Wer ist bei ${nr} dabei?`, false);
+  if (!order) return reply!;
+  const { data } = await supabase.from("order_members").select("user_id, task").eq("order_id", order.id);
+  const rows = (data ?? []) as { user_id: string; task: string | null }[];
+  const names = await namesOf(supabase, rows.map((r) => r.user_id));
+  const lead = order.lead_id ? (await namesOf(supabase, [order.lead_id]))[0] : null;
+  if (!rows.length && !lead) return { text: `Bei „${order.title}“ ist noch niemand eingeteilt.` };
+  return { text: `${order.title} (${when(order.starts_at)}):\n${bullet([lead ? `Leitung: ${lead}` : null, ...rows.map((r, i) => `${names[i]}${r.task ? ` – ${r.task}` : ""}`)].filter(Boolean) as string[])}` };
+}
+
+async function openChecklist(query: string, ctx: Ctx): Promise<CommandResult> {
+  const { order, reply } = await oneOrder(query, ctx, (nr) => `Was fehlt noch bei ${nr}?`);
+  if (!order) return reply!;
+  const { data } = await ctx.supabase.from("order_checklist").select("text, done").eq("order_id", order.id).order("sort");
+  const rows = (data ?? []) as { text: string; done: boolean }[];
+  if (!rows.length) return { text: `„${order.title}“ hat noch keine Checkliste.` };
+  const open = rows.filter((r) => !r.done);
+  if (!open.length) return { text: `Bei „${order.title}“ ist alles erledigt (${rows.length} von ${rows.length}).` };
+  return { text: `Bei „${order.title}“ ist noch offen (${rows.length - open.length} von ${rows.length} erledigt):\n${bullet(open.map((r) => r.text))}` };
+}
+
+async function contactFor(query: string, ctx: Ctx): Promise<CommandResult> {
+  const { order, reply } = await oneOrder(query, ctx, (nr) => `Ansprechpartner für ${nr}`, false);
+  if (!order) return reply!;
+  const lead = order.lead_id ? (await namesOf(ctx.supabase, [order.lead_id]))[0] : null;
+  return { text: `${order.title} (${order.order_number}):\n${bullet([`Auftraggeber: ${order.client ?? "nicht eingetragen"}`, `Leitung im AK: ${lead ?? "nicht eingetragen"}`, `Ort: ${order.location ?? "nicht eingetragen"}`])}` };
+}
 
 export const COMMAND_TOOLS: Tool[] = [
   {
@@ -507,6 +715,94 @@ export const COMMAND_TOOLS: Tool[] = [
       const { error } = await supabase.rpc("save_reminder", { p_id: null, p: { title: String(a.titel ?? "Erinnerung"), remind_at: String(a.zeitpunkt), audience: String(a.empfaenger ?? "ich") } });
       if (error) return { ok: false, error: error.message };
       return { ok: true, message: "Erinnerung angelegt.", link: "/erinnerungen" };
+    },
+  },
+  {
+    kind: "write",
+    permission: "ai.use",
+    decl: { name: "aufgabe_befehl", description: "Befehlsmodus: Aufgabe anlegen.", parameters: { type: "object", properties: {} } },
+    async prepare() { return { ok: false, error: "Nur im Befehlsmodus." }; },
+    async execute(a, { supabase, user }) {
+      if (!can(user, "tasks.manage")) return { ok: false, error: "Dafür fehlt dir das Recht tasks.manage." };
+      const personen = (Array.isArray(a.personen) ? a.personen : []).filter(isUuid);
+      const { data, error } = await supabase.rpc("save_task", {
+        p_id: null,
+        p: { title: String(a.titel ?? "").slice(0, 120), description: "Angelegt über AK Info (Befehlsmodus).", type_id: "", priority: "mittel", due_at: String(a.frist ?? ""), order_id: "", team_id: "", responsible_id: "", open_for_volunteers: false, max_volunteers: "", needs_approval: false, recurrence: "keine" },
+        p_assignees: personen,
+      });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, message: `Aufgabe angelegt${personen.length ? ", Zuständige benachrichtigt" : ""}.`, link: `/aufgaben/${data as string}` };
+    },
+  },
+  {
+    kind: "write",
+    permission: "ai.use",
+    decl: { name: "ausleihe_befehl", description: "Befehlsmodus: Gerät an sich selbst ausleihen.", parameters: { type: "object", properties: {} } },
+    async prepare() { return { ok: false, error: "Nur im Befehlsmodus." }; },
+    async execute(a, { supabase, user }) {
+      if (!isUuid(a.item_id)) return { ok: false, error: "Ungültiges Gerät." };
+      const bis = /^\d{4}-\d{2}-\d{2}$/.test(String(a.bis ?? "")) ? String(a.bis) : null;
+      const { error } = await supabase.rpc("loan_item", { p_id: a.item_id, p_borrower: user.id, p_borrower_name: null, p_quantity: Math.max(1, Number(a.menge) || 1), p_due: bis, p_note: "Über AK Info eingetragen." });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, message: "Ausleihe eingetragen.", link: `/inventar/${a.item_id}` };
+    },
+  },
+  {
+    kind: "write",
+    permission: "ai.use",
+    decl: { name: "rueckgabe_befehl", description: "Befehlsmodus: Ausleihe zurückgeben.", parameters: { type: "object", properties: {} } },
+    async prepare() { return { ok: false, error: "Nur im Befehlsmodus." }; },
+    async execute(a, { supabase }) {
+      if (!isUuid(a.loan_id)) return { ok: false, error: "Ungültige Ausleihe." };
+      const { error } = await supabase.rpc("return_loan", { p_loan: a.loan_id, p_condition: null, p_note: "Über AK Info zurückgegeben." });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, message: "Rückgabe eingetragen.", link: "/inventar" };
+    },
+  },
+  {
+    kind: "write",
+    permission: "ai.use",
+    decl: { name: "defekt_befehl", description: "Befehlsmodus: Gerät als defekt melden.", parameters: { type: "object", properties: {} } },
+    async prepare() { return { ok: false, error: "Nur im Befehlsmodus." }; },
+    async execute(a, { supabase }) {
+      if (!isUuid(a.item_id)) return { ok: false, error: "Ungültiges Gerät." };
+      const { error } = await supabase.rpc("report_item_defect", { p_id: a.item_id, p_note: String(a.notiz ?? "").slice(0, 300) });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, message: "Als defekt gemeldet – die Inventar-Verantwortlichen sind benachrichtigt.", link: `/inventar/${a.item_id}` };
+    },
+  },
+  {
+    kind: "write",
+    permission: "ai.use",
+    decl: { name: "auftrag_verschieben_befehl", description: "Befehlsmodus: Auftrag verschieben.", parameters: { type: "object", properties: {} } },
+    async prepare() { return { ok: false, error: "Nur im Befehlsmodus." }; },
+    async execute(a, { supabase, user }) {
+      if (!can(user, "orders.edit")) return { ok: false, error: "Dafür fehlt dir das Recht orders.edit." };
+      if (!isUuid(a.order_id)) return { ok: false, error: "Ungültiger Auftrag." };
+      const { data: o, error: e1 } = await supabase.from("orders").select("*").eq("id", a.order_id).maybeSingle();
+      if (e1 || !o) return { ok: false, error: "Auftrag nicht gefunden." };
+      const shift = Date.parse(String(a.beginn)) - Date.parse(o.starts_at);
+      const move = (iso: string | null) => (iso ? new Date(Date.parse(iso) + shift).toISOString() : "");
+      const { error } = await supabase.rpc("save_order", { p_id: o.id, p: {
+        title: o.title, type_id: o.type_id ?? "", priority: o.priority, description: o.description, location: o.location ?? "", client: o.client ?? "",
+        lead_id: o.lead_id ?? "", starts_at: String(a.beginn), ends_at: String(a.ende), setup_from: move(o.setup_from), teardown_until: move(o.teardown_until),
+        requirements: o.requirements, setup_plan: o.setup_plan,
+      } });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, message: "Auftrag verschoben – Kalender, Reservierungen und Erinnerungen sind angepasst, Beteiligte benachrichtigt.", link: `/auftraege/${o.id}` };
+    },
+  },
+  {
+    kind: "write",
+    permission: "ai.use",
+    decl: { name: "auftrag_absagen_befehl", description: "Befehlsmodus: Auftrag absagen.", parameters: { type: "object", properties: {} } },
+    async prepare() { return { ok: false, error: "Nur im Befehlsmodus." }; },
+    async execute(a, { supabase, user }) {
+      if (!can(user, "orders.edit")) return { ok: false, error: "Dafür fehlt dir das Recht orders.edit." };
+      if (!isUuid(a.order_id)) return { ok: false, error: "Ungültiger Auftrag." };
+      const { error } = await supabase.rpc("set_order_status", { p_order: a.order_id, p_status: "abgebrochen" });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, message: "Auftrag abgesagt, Beteiligte benachrichtigt.", link: `/auftraege/${a.order_id}` };
     },
   },
 ];
