@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Browsertest: Konto aktivieren (Schritt 1 E-Mail, Schritt 2 Passwort). Legt kein Konto an.
 const { chromium } = require("playwright");
 const BASE = process.env.BASE ?? "http://localhost:3123";
