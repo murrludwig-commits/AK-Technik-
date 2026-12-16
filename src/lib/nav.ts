@@ -3,16 +3,41 @@ export const NAV_SLOTS = 4;
 export const DEFAULT_PINNED = ["dashboard", "chat", "inventar", "ausweise"];
 export const NAV_STORAGE_KEY = "akt-leiste";
 
+// ---------------- Anzahl der Symbole ----------------
+export const MIN_SLOTS = 3;
+export const MAX_SLOTS = 8;
+export const NAV_COUNT_KEY = "akt-leiste-anzahl";
+export type SlotSetting = "auto" | number;
+
+/** Passend zum Gerät (Bildschirmbreite in CSS-Pixeln): kleines Handy 4, großes Handy 5, Tablet 6, PC 8. */
+export function autoSlots(width: number): number {
+  if (width < 390) return 4;
+  if (width < 600) return 5;
+  if (width < 1024) return 6;
+  return 8;
+}
+
+export function parseSlotSetting(raw: string | null): SlotSetting {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= MIN_SLOTS && n <= MAX_SLOTS ? n : "auto";
+}
+
+/** Wirksame Anzahl fester Symbole (nie mehr als es Bereiche gibt). */
+export function resolveSlots(setting: SlotSetting, width: number, available: number): number {
+  const wanted = setting === "auto" ? autoSlots(width) : setting;
+  return Math.max(1, Math.min(wanted, MAX_SLOTS, available));
+}
+
 /**
  * Feste Symbole: gespeicherte Wahl (nur erlaubte Bereiche), sonst Standard;
  * fehlende Plätze werden in Menü-Reihenfolge aufgefüllt.
  */
-export function pickPinned(allowed: string[], saved: string[] | null): string[] {
+export function pickPinned(allowed: string[], saved: string[] | null, slots: number = NAV_SLOTS): string[] {
   const ok = (id: string) => allowed.includes(id);
   const base = (saved && saved.length ? saved : DEFAULT_PINNED).filter(ok);
-  const out = [...new Set(base)].slice(0, NAV_SLOTS);
+  const out = [...new Set(base)].slice(0, slots);
   for (const id of allowed) {
-    if (out.length >= NAV_SLOTS) break;
+    if (out.length >= slots) break;
     if (!out.includes(id)) out.push(id);
   }
   return out;
@@ -22,7 +47,7 @@ export function parseSaved(raw: string | null): string[] | null {
   if (!raw) return null;
   try {
     const v = JSON.parse(raw);
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, NAV_SLOTS) : null;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, MAX_SLOTS) : null;
   } catch {
     return null;
   }
