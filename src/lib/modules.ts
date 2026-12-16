@@ -21,6 +21,7 @@ export type ModuleId =
   | "statistik"
   | "system"
   | "benutzer"
+  | "freischaltungen"
   | "profil"
   | "telefonie"
   | "erinnerungen";
@@ -42,6 +43,7 @@ export type IconName =
   | "settings"
   | "phone"
   | "users"
+  | "mail"
   | "user";
 
 export interface AppModule {
@@ -75,6 +77,7 @@ export const MODULES: readonly AppModule[] = [
   { id: "statistik", label: "Statistiken", description: "Auswertungen und Berichte", href: "/statistik", icon: "stats", phase: 9, available: true, primary: true, permission: "stats.view" },
   { id: "ausweise", label: "Ausweis", description: "Digitaler Mitarbeiterausweis und Ausweisprüfung", href: "/ausweis", icon: "badge", phase: 7, available: true, primary: true },
   { id: "benutzer", label: "Benutzer", description: "Benutzer, Rollen, Rechte und Einladungen", href: "/benutzer", icon: "users", phase: 1, available: true, primary: true, permission: "users.view" },
+  { id: "freischaltungen", label: "Freischaltungen", description: "E-Mail vorab freischalten: Rolle und Lehrer/Schüler hinterlegen", href: "/freischaltungen", icon: "mail", phase: 1, available: true, primary: true, permission: "users.invite" },
   { id: "system", label: "System", description: "Systemstatus und Protokolle", href: "/system", icon: "shield", phase: 0, available: true, primary: true, permission: "system.view" },
   { id: "profil", label: "Profil", description: "Eigene Daten, Passwort, Abmelden", href: "/profil", icon: "user", phase: 1, available: true, primary: true },
   { id: "ki", label: "AK Info", description: "KI-Assistent (Sprechblase rechts unten)", href: "/ki", icon: "ai", phase: 8, available: true, primary: false, permission: "ai.use" },
