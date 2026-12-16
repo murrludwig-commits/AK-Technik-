@@ -29,9 +29,9 @@ async function Scan() {
       </header>
       <InventarTabs user={user} current="scan" />
       <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>
-        QR-Codes der Geräte, Barcodes mit Inventarnummer oder NFC-Tags (nur Android) öffnen direkt den Inventareintrag.
+        QR-Codes der Geräte, Barcodes mit Inventarnummer oder NFC-Tags (nur Android) öffnen direkt den Inventareintrag. Ausweise, Besucherausweise und andere Codes der App werden ebenfalls erkannt und passend geöffnet.
       </p>
-      <Scanner />
+      <Scanner canCheckBadges={can(user, "badges.manage")} />
     </>
   );
 }
