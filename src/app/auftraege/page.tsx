@@ -5,7 +5,7 @@ import { NoAccess } from "@/components/NoAccess";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { PriorityChip, StatusChip } from "@/components/orders/Badges";
 import { can, requireUser } from "@/lib/auth";
-import { CLOSED_STATUS, ORDER_STATUS, isOrderStatus } from "@/lib/orders";
+import { CLOSED_STATUS, ORDER_STATUS, isOrderStatus, statusLabel } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Aufträge" };
@@ -34,7 +34,7 @@ async function Orders({ searchParams }: { searchParams: Search }) {
 
   let query = supabase
     .from("orders")
-    .select("id, order_number, title, status, priority, location, starts_at, ends_at, lead_id, type_id, order_members(user_id)")
+    .select("id, order_number, title, status, custom_status_id, priority, location, starts_at, ends_at, lead_id, type_id, order_members(user_id)")
     .limit(300);
   if (ansicht === "archiv") query = query.in("status", [...CLOSED_STATUS]).order("starts_at", { ascending: false });
   else if (ansicht === "alle") query = query.order("starts_at", { ascending: false });
@@ -88,7 +88,7 @@ async function Orders({ searchParams }: { searchParams: Search }) {
           <label htmlFor="status">Status</label>
           <select id="status" name="status" defaultValue={status}>
             <option value="">Alle</option>
-            {ORDER_STATUS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+            {ORDER_STATUS.map((s) => <option key={s.key} value={s.key}>{statusLabel(s.key)}</option>)}
           </select>
         </div>
         <div className="field" style={{ flex: "1 1 150px" }}>
@@ -130,7 +130,7 @@ async function Orders({ searchParams }: { searchParams: Search }) {
                 <td>{(o.lead_id && leadName.get(o.lead_id)) ?? "–"}</td>
                 <td>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <StatusChip status={o.status} />
+                    <StatusChip status={o.status} customId={o.custom_status_id} />
                     {(o.priority === "hoch" || o.priority === "dringend") && <PriorityChip priority={o.priority} />}
                   </div>
                 </td>

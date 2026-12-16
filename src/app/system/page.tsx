@@ -48,6 +48,9 @@ const ACTION_LABEL: Record<string, string> = {
   "backup.failed": "Sicherung fehlgeschlagen",
   "backup.restored": "Einträge aus Sicherung zurückgeholt",
   "backup.keep": "Backup-Aufbewahrung geändert",
+  "custom.field": "Eigenes Feld geändert",
+  "custom.status": "Eigener Status geändert",
+  "custom.status_name": "Statusname geändert",
 };
 
 export default function SystemPage() {
@@ -77,6 +80,7 @@ async function SystemContent() {
         {(can(user, "audit.view") || can(user, "users.manage")) && <Link href="/system/sicherheit" className="btn">Sicherheit (Geräte, Anmeldungen)</Link>}
         {can(user, "users.manage") && <Link href="/system/datenschutz" className="btn">Datenschutz</Link>}
         {user.isOwner && <Link href="/system/backups" className="btn">Backups</Link>}
+        <Link href="/system/anpassung" className="btn">Eigene Felder und Status</Link>
         {can(user, "ai.manage") && <Link href="/ki/einstellungen" className="btn">KI-Einstellungen</Link>}
       </nav>
 

@@ -8,6 +8,7 @@ import { PageSkeleton } from "@/components/PageSkeleton";
 import { ActionForm } from "@/components/form/ActionForm";
 import { Field, SelectField } from "@/components/form/Field";
 import { ConditionBadge } from "@/components/inventory/ConditionBadge";
+import { CustomFields } from "@/components/custom/CustomFields";
 import { NfcWriter } from "@/components/inventory/NfcWriter";
 import { can, requireUser } from "@/lib/auth";
 import { CONDITIONS, NOT_LOANABLE, conditionLabel, formatEuro, tagPath } from "@/lib/inventory";
@@ -60,6 +61,7 @@ const HISTORY: Record<string, (data: Record<string, unknown>, ctx: { loc: (id: u
   photo: (x) => (x.photo ? "Foto hinzugefügt" : "Foto entfernt"),
   moved: (x, c) => `Verschoben: ${c.loc(x.von)} → ${c.loc(x.nach)}`,
   condition: (x) => `Zustand: ${conditionLabel(String(x.von))} → ${conditionLabel(String(x.nach))}${x.notiz ? ` (${x.notiz})` : ""}`,
+  custom_fields: () => "Zusatzfelder geändert",
   loan: (x) => `Ausgeliehen (${x.menge} Stück)${x.bis ? ` bis ${d(String(x.bis))}` : ""}`,
   return: (x) => `Zurückgegeben${x.zustand ? `, Zustand: ${conditionLabel(String(x.zustand))}` : ""}${x.notiz ? ` (${x.notiz})` : ""}`,
   reservation: (x) => `Reserviert: ${x.zweck} (${dtFmt.format(new Date(String(x.von)))} – ${dtFmt.format(new Date(String(x.bis)))})`,
@@ -165,6 +167,8 @@ async function Item({ params, searchParams }: { params: Promise<{ id: string }>;
             </ActionForm>
           )}
         </section>
+
+        <CustomFields entity="item" id={item.id} values={item.custom} canEdit={edit} />
 
         <section className="card" aria-labelledby="h-qr">
           <h2 id="h-qr" className="card__title">QR-Code und NFC</h2>

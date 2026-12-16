@@ -1,3 +1,4 @@
+import { customStatus, overrideLabel } from "./status-labels";
 /** Aufgabenstatus laut Konzept §16.4 – Schlüssel wie in der Datenbank. */
 export const TASK_STATUS = [
   { key: "neu", label: "Neu", tone: "info" },
@@ -32,8 +33,14 @@ export const RECURRENCE = [
 export function isTaskStatus(v: string): v is TaskStatus {
   return TASK_STATUS.some((s) => s.key === v);
 }
+/** Anzeigename eines Aufgabenstatus (eigener Name des Owners hat Vorrang). */
 export function taskStatusLabel(k: string): string {
-  return TASK_STATUS.find((s) => s.key === k)?.label ?? k;
+  return overrideLabel("task", k) ?? TASK_STATUS.find((s) => s.key === k)?.label ?? k;
+}
+/** Anzeigename mit Zusatzstatus, falls einer gesetzt ist. */
+export function taskStatusText(status: string, customId?: string | null): string {
+  const c = customStatus(customId);
+  return c && c.base === status ? c.label : taskStatusLabel(status);
 }
 export function taskStatusTone(k: string): string {
   return TASK_STATUS.find((s) => s.key === k)?.tone ?? "neutral";

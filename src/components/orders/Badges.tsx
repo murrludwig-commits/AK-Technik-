@@ -1,7 +1,7 @@
-import { TONE_CLASS, priorityLabel, priorityTone, statusLabel, statusTone } from "@/lib/orders";
+import { TONE_CLASS, orderStatusText, priorityLabel, priorityTone, statusTone } from "@/lib/orders";
 
-export function StatusChip({ status }: { status: string }) {
-  return <span className={`chip ${TONE_CLASS[statusTone(status)]}`}>{statusLabel(status)}</span>;
+export function StatusChip({ status, customId }: { status: string; customId?: string | null }) {
+  return <span className={`chip ${TONE_CLASS[statusTone(status)]}`}>{orderStatusText(status, customId)}</span>;
 }
 
 export function PriorityChip({ priority }: { priority: string }) {

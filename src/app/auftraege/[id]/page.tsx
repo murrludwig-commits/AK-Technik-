@@ -10,6 +10,7 @@ import { ActionForm } from "@/components/form/ActionForm";
 import { Field, SelectField } from "@/components/form/Field";
 import { ConditionBadge } from "@/components/inventory/ConditionBadge";
 import { PriorityChip, StatusChip } from "@/components/orders/Badges";
+import { CustomFields, CustomStatusForm } from "@/components/custom/CustomFields";
 import { can, requireUser } from "@/lib/auth";
 import { CLOSED_STATUS, ORDER_FLOW, ORDER_STATUS, TONE_CLASS, nextStatus, statusLabel } from "@/lib/orders";
 import { taskStatusLabel, taskStatusTone } from "@/lib/tasks";
@@ -42,6 +43,8 @@ const HISTORY: Record<string, (d: Record<string, unknown>) => string> = {
   created: (d) => (d.kopie_von ? `Angelegt als Kopie von ${d.kopie_von}` : "Auftrag angelegt"),
   updated: (d) => (d.zeit_geaendert ? "Daten und Zeiten geändert" : "Daten geändert"),
   status: (d) => `Status: ${statusLabel(String(d.von))} → ${statusLabel(String(d.nach))}`,
+  custom_fields: () => "Zusatzfelder geändert",
+  custom_status: (d) => (d.status ? `Eigener Status: ${String(d.status)}` : "Eigener Status entfernt"),
   member_added: (d) => `Teammitglied hinzugefügt${d.aufgabe ? ` (${d.aufgabe})` : ""}`,
   member_removed: () => "Teammitglied entfernt",
   item_reserved: (d) => `Gerät reserviert: ${d.geraet}${Number(d.menge) > 1 ? ` (${d.menge})` : ""}`,
@@ -132,7 +135,7 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
           <h1 className="page-title">{order.title}</h1>
         </div>
         <div className="no-print" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          <StatusChip status={order.status} />
+          <StatusChip status={order.status} customId={order.custom_status_id} />
           <PriorityChip priority={order.priority} />
           {edit && <Link href={`/auftraege/${order.id}/bearbeiten`} className="btn">Bearbeiten</Link>}
           <PrintButton label="PDF / Drucken" />
@@ -172,9 +175,10 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
           <ActionForm action={setStatus} submitLabel="Status setzen" variant="secondary" className="form form--inline">
             <input type="hidden" name="order_id" value={order.id} />
             <SelectField label="Status direkt wählen" name="status" defaultValue={order.status}>
-              {ORDER_STATUS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+              {ORDER_STATUS.map((s) => <option key={s.key} value={s.key}>{statusLabel(s.key)}</option>)}
             </SelectField>
           </ActionForm>
+          <CustomStatusForm entity="order" id={order.id} current={order.custom_status_id ?? null} canEdit={edit} />
           {can(user, "orders.create") && (
             <ActionForm action={duplicateOrder} submitLabel="Duplizieren" variant="secondary">
               <input type="hidden" name="order_id" value={order.id} />
@@ -182,6 +186,8 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
           )}
         </div>
       )}
+
+      <CustomFields entity="order" id={order.id} values={order.custom} canEdit={edit || order.lead_id === user.id} />
 
       {conflictList.length > 0 && !closed && (
         <section className="card" aria-labelledby="h-konflikte" style={{ borderColor: "var(--warn-fg)" }}>
