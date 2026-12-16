@@ -106,7 +106,7 @@ language plpgsql security definer set search_path = ''
 as $$
 begin
   perform net.http_post(
-    url := 'https://bbayimkhresnlxmdvxky.supabase.co/functions/v1/push-senden',
+    url := 'https://awmckdjdxswcuavpbeoy.supabase.co/functions/v1/push-senden',
     headers := jsonb_build_object('Content-Type', 'application/json',
                                   'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron_secret')),
     body := '{}'::jsonb, timeout_milliseconds := 20000);

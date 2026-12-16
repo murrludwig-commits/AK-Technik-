@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { IScannerControls } from "@zxing/browser";
-import { codeFromScan, conditionLabel } from "@/lib/inventory";
+import { conditionLabel } from "@/lib/inventory";
+import { classifyScan } from "@/lib/scan";
 import { lookupCode, type ScanHit } from "../actions";
 
 /**
  * Kamera-Scanner für QR-Codes und Barcodes (ZXing, funktioniert auf iPhone,
  * iPad, Android und PC-Webcams) sowie NFC-Lesen, wo der Browser es kann.
+ * Erkennt auch Ausweise, Besucherausweise und andere Links der App und öffnet sie passend.
  */
-export function Scanner() {
+export function Scanner({ canCheckBadges = false }: { canCheckBadges?: boolean }) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
@@ -34,11 +36,28 @@ export function Scanner() {
   }, []);
 
   async function handle(text: string) {
-    const code = codeFromScan(text);
-    if (!code) {
-      setStatus("Dieser Code gehört zu keinem Gerät.");
+    const target = classifyScan(text, window.location.origin);
+    if (!target || target.kind === "fremd") {
+      setStatus("Dieser Code gehört nicht zum AK Technik Center.");
       return;
     }
+    if (target.kind === "ausweis") {
+      if (!canCheckBadges) {
+        setStatus("Das ist ein Ausweis. Ausweise prüfen dürfen nur Owner und Admins.");
+        return;
+      }
+      controlsRef.current?.stop();
+      setRunning(false);
+      router.push(target.path);
+      return;
+    }
+    if (target.kind === "besucher" || target.kind === "app") {
+      controlsRef.current?.stop();
+      setRunning(false);
+      router.push(target.path);
+      return;
+    }
+    const code = target.code;
     const now = Date.now();
     if (lastRef.current && lastRef.current.code === code && now - lastRef.current.at < 2500) return; // doppelte Erkennung
     lastRef.current = { code, at: now };
