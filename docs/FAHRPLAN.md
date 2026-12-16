@@ -385,3 +385,9 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Wer sich mit einer freigeschalteten E-Mail normal anmelden will, bekommt den Hinweis, zuerst ein Passwort festzulegen.
 - Admins kann nur der Owner freischalten; die Owner-Rolle nie. Widerrufen jederzeit möglich, alles im Protokoll.
 - Tests: supabase/tests/vorab_freischaltung_test.sql (11 Prüfungen), tests/e2e/vorab-freischaltung.e2e.cjs (5 Schritte).
+
+### Pflichtangabe Klasse und unsichtbarer Owner (erledigt)
+- Wer keine Klasse hat (und nicht Lehrer/in ist), muss sie nach der Anmeldung zuerst unter /profil/klasse eintragen – alle anderen Seiten sind bis dahin gesperrt. Daraus wird das Austrittsjahr berechnet. Nachträglich ändern nur über die AK-Leitung. Gilt auch für den Owner (nur als Info, er wird nie entfernt).
+- Unsichtbarer Owner: Nachrichten des Owners in gemeinsamen Chats (zentral, Klasse, Team, Auftrag) sehen nur Administratoren und erwähnte Personen (@Vorname Nachname). In Einzel- und Gruppenchats sehen sie alle Mitglieder, weil der Owner sie selbst gewählt hat.
+- Aufträge und Aufgaben, die der Owner anlegt, samt Terminen, Auftragschat und Kommentaren, sehen nur Administratoren und markierte Personen (Leitung, Team, Zugewiesene, Verantwortliche). Benachrichtigungen werden entsprechend gefiltert.
+- Tests: supabase/tests/klasse_unsichtbar_test.sql (22 Prüfungen), tests/e2e/klasse-pflicht.e2e.cjs (6 Schritte), tests/class-check.test.ts.

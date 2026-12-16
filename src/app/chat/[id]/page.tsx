@@ -99,6 +99,11 @@ async function Room({ params }: { params: Promise<{ id: string }> }) {
           </details>
         </div>
       </header>
+      {user.isOwner && conv.kind !== "einzel" && conv.kind !== "gruppe" && (
+        <p className="notice notice--info" style={{ margin: 0 }}>
+          Unsichtbar-Modus: Deine Nachrichten in diesem Chat sehen nur Administratoren und Personen, die du mit @Vorname Nachname erwähnst.
+        </p>
+      )}
       <ChatRoom
         conversationId={id}
         userId={user.id}
