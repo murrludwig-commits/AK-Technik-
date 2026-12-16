@@ -380,7 +380,7 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 
 ### E-Mail vorab freischalten (erledigt)
 - Owner/Admins hinterlegen unter Benutzer → Einladungen eine E-Mail mit Vorname, Nachname, Rolle und Lehrer/Schüler (bei Schülern optional Klasse). Kein Passwort, kein Link.
-- Die Person tippt auf der Anmeldeseite auf „Konto aktivieren“, gibt ihre E-Mail ein, sucht sich ein Passwort aus und bestätigt die E-Mail. Danach ist sie sofort mit der hinterlegten Rolle aktiv.
+- Die Person tippt auf der Anmeldeseite auf „Konto aktivieren“, gibt ihre E-Mail ein, sucht sich ein Passwort aus und ist sofort mit der hinterlegten Rolle angemeldet (keine Bestätigungs-Mail; in Supabase ist „Confirm email“ ausgeschaltet).
 - Name, Rolle und Klasse kommen immer aus der Freischaltung (die Datenbank ignoriert Formularangaben). Lehrer bekommen kein Austrittsjahr.
 - Wer sich mit einer freigeschalteten E-Mail normal anmelden will, bekommt den Hinweis, zuerst ein Passwort festzulegen.
 - Admins kann nur der Owner freischalten; die Owner-Rolle nie. Widerrufen jederzeit möglich, alles im Protokoll.

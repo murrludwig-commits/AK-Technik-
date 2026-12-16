@@ -51,7 +51,11 @@ async function PreRegistrations() {
         <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>
           Ohne Passwort und ohne Link: Du hinterlegst E-Mail, Name, Rolle und ob es ein Lehrer oder Schüler ist.
           Die Person tippt in der App auf „Konto aktivieren“, gibt ihre E-Mail ein, sucht sich ein Passwort aus
-          und bestätigt die E-Mail. Danach ist sie sofort mit dieser Rolle aktiv.
+          und ist sofort mit dieser Rolle drin.
+        </p>
+        <p className="notice notice--info" style={{ margin: 0 }}>
+          Tipp: Es wird keine E-Mail verschickt. Gib der Person selbst Bescheid und schalte ihre E-Mail erst kurz vorher frei –
+          wer eine freigeschaltete E-Mail kennt, kann damit ein Passwort festlegen. Nicht benutzte Freischaltungen kannst du jederzeit widerrufen.
         </p>
         <PreRegistrationForm action={createPreRegistration} roles={invitable.map(({ id, name }) => ({ id, name }))} />
       </section>
