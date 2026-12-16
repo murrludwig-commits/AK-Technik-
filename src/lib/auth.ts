@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile, Role } from "@/lib/types";
 import { getSystemState } from "@/lib/system-state";
+import { needsClass } from "@/lib/class-check";
 
 export interface CurrentUser {
   id: string;
@@ -42,7 +43,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
  * Seite nur für angemeldete, aktive Benutzer.
  * Nicht freigegebene, gesperrte oder ehemalige Konten landen auf /freigabe.
  */
-export async function requireUser(): Promise<CurrentUser> {
+export async function requireUser(opts: { allowMissingClass?: boolean } = {}): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/anmelden");
   // Zwei-Faktor-Anmeldung eingerichtet, aber in dieser Sitzung noch kein Code eingegeben
@@ -51,6 +52,8 @@ export async function requireUser(): Promise<CurrentUser> {
   // Wartungs- und Notfallmodus: nur Owner und Admins (die Datenbank sperrt die Rechte zusätzlich selbst)
   const state = await getSystemState();
   if (state?.blocked) redirect("/wartung");
+  // Ohne Klasse (und nicht Lehrer/in) geht nichts – sonst klappt der automatische Austritt nicht.
+  if (!opts.allowMissingClass && needsClass(user.profile)) redirect("/profil/klasse");
   return user;
 }
 
