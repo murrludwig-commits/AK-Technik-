@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DatabaseStatus, DatabaseStatusFallback } from "@/components/DatabaseStatus";
+import { SystemStatus } from "@/components/SystemStatus";
 import { NoAccess } from "@/components/NoAccess";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { can, requireUser } from "@/lib/auth";
@@ -38,6 +39,11 @@ const ACTION_LABEL: Record<string, string> = {
   "privacy.anonymized": "Konto gelöscht (anonymisiert)",
   "privacy.retention_rule": "Aufbewahrungsfrist geändert",
   "privacy.consent_kind": "Einwilligungsart geändert",
+  "system.maintenance": "Wartungsmodus geschaltet",
+  "system.emergency": "Notfallmodus geschaltet",
+  "system.feature": "Funktion an-/ausgeschaltet",
+  "security.signout": "Person überall abgemeldet",
+  "security.own_signout": "Eigenes Gerät abgemeldet",
 };
 
 export default function SystemPage() {
@@ -62,6 +68,17 @@ async function SystemContent() {
         </div>
       </header>
 
+      <nav className="toolbar no-print" aria-label="Systembereiche" style={{ gap: 10 }}>
+        <Link href="/system/steuerung" className="btn">Systemsteuerung (Wartung, Funktionen)</Link>
+        {(can(user, "audit.view") || can(user, "users.manage")) && <Link href="/system/sicherheit" className="btn">Sicherheit (Geräte, Anmeldungen)</Link>}
+        {can(user, "users.manage") && <Link href="/system/datenschutz" className="btn">Datenschutz</Link>}
+        {can(user, "ai.manage") && <Link href="/ki/einstellungen" className="btn">KI-Einstellungen</Link>}
+      </nav>
+
+      <Suspense fallback={<PageSkeleton />}>
+        <SystemStatus />
+      </Suspense>
+
       <div className="grid">
         <section className="card" aria-labelledby="h-db">
           <h2 id="h-db" className="card__title">Datenbank</h2>
@@ -71,8 +88,6 @@ async function SystemContent() {
         </section>
         <section className="card" aria-labelledby="h-app">
           <h2 id="h-app" className="card__title">Anwendung</h2>
-          {can(user, "ai.manage") && <Link href="/ki/einstellungen" className="btn" style={{ alignSelf: "flex-start" }}>KI-Einstellungen (AK Info)</Link>}
-          {can(user, "users.manage") && <Link href="/system/datenschutz" className="btn" style={{ alignSelf: "flex-start" }}>Datenschutz (Löschanträge, Einwilligungen, Fristen)</Link>}
           <dl className="dl">
             <div><dt>App-Version</dt><dd>{pkg.version}</dd></div>
             <div><dt>Verfügbare Module</dt><dd>{available} von {MODULES.length}</dd></div>

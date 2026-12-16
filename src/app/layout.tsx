@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { Suspense } from "react";
+import { SystemBanner } from "@/components/SystemBanner";
 import { AppNav } from "@/components/AppNav";
 import "./globals.css";
 
@@ -31,6 +32,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Zum Inhalt springen
         </a>
         <div className="app">
+          <Suspense fallback={null}>
+            <SystemBanner />
+          </Suspense>
           <main id="inhalt" className="app__main">
             {children}
           </main>

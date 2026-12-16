@@ -23,3 +23,15 @@ export async function changePassword(_p: ActionResult, form: FormData): Promise<
   if (error) return fail(friendlyError(error.message));
   return ok("Passwort geändert.");
 }
+
+/** Eigenes Gerät abmelden (z. B. verlorenes Handy) oder alle anderen Geräte. */
+export async function signOutMyDevice(_p: ActionResult, form: FormData): Promise<ActionResult> {
+  const all = form.get("all") === "true";
+  const id = text(form, "session");
+  if (!all && !/^[0-9a-f-]{36}$/.test(id)) return fail("Unbekanntes Gerät.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("sign_out_my_session", { p_session: all ? null : id, p_all_others: all });
+  if (error) return fail(friendlyError(error.message));
+  revalidatePath("/profil");
+  return ok(all ? `${data ?? 0} andere(s) Gerät(e) abgemeldet.` : "Gerät abgemeldet. Es muss sich neu anmelden (spätestens nach einer Stunde wirksam).");
+}
