@@ -2680,3 +2680,6 @@ a.kpi:hover {
   /* Termine als farbige Striche (Text bleibt für Bildschirmleser erhalten) */
   .cal-month .cal-event { font-size: 0; line-height: 0; padding: 0; height: 0; border-left-width: 0; border-top: 5px solid var(--cal-color, var(--accent)); border-radius: 3px; }
 }
+
+/* AK Info: Antwortknöpfe */
+.ai-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

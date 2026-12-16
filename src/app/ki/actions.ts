@@ -5,6 +5,7 @@ import { can, getCurrentUser, type CurrentUser } from "@/lib/auth";
 import type { GeminiContent, GeminiPart } from "@/lib/ai/gemini";
 import { generateWith, isValidModel, providerInfo } from "@/lib/ai/providers";
 import { EXAMPLES, appContext, runCommand } from "@/lib/commands/engine";
+import { applyTone, toneFor } from "@/lib/commands/tone";
 import { isProvider, type ProviderKey } from "@/lib/ai/provider-info";
 import { findTool, systemPrompt, toolsFor } from "@/lib/ai/tools";
 import { NOTE_PREFIX, classifyAiError, type AiStatus, type AskResult, type ChatMessage, type ChatProposal } from "@/lib/ai/types";
@@ -310,13 +311,15 @@ async function askCommandMode(user: CurrentUser, question: string, conversationI
   const supabase = await createClient();
   let conv = conversationId;
   const history = conversationId ? await commandMemory(supabase, conversationId) : [];
+  // Wurde die aktuelle Frage schon gespeichert (Geräte-KI-Weg), gehört sie nicht ins Gedächtnis.
+  if (opts.saveUser === false && history.at(-1) === question) history.pop();
   if (opts.saveUser !== false || !conv) {
     const { data: convId, error: saveErr } = await supabase.rpc("ai_save_message", { p_conversation: conversationId, p_role: "user", p_content: [{ text: question }], p_display: question });
     if (saveErr) return { ok: false, conversationId, messages: [], proposals: [], error: friendlyError(saveErr.message), errorKind: "other" };
     conv = convId as string;
   }
   const res = await runCommand(question, { supabase, user, now: new Date(), history });
-  let text = hadAttachment ? `Anhänge kann ich im Befehlsmodus nicht auswerten – dafür braucht es eine echte KI.\n\n${res.text}` : res.text;
+  let text = hadAttachment ? `Anhänge kann ich im Befehlsmodus nicht auswerten – dafür braucht es eine echte KI.\n\n${applyTone(res.text, toneFor(user.profile.person_type))}` : applyTone(res.text, toneFor(user.profile.person_type));
   if (opts.note) text = `${opts.note}\n\n${text}`;
   const proposals: ChatProposal[] = [];
   let sound: AskResult["sound"];
@@ -332,7 +335,7 @@ async function askCommandMode(user: CurrentUser, question: string, conversationI
   }
   if (text) await supabase.rpc("ai_save_message", { p_conversation: conv, p_role: "model", p_content: [{ text }], p_display: text });
   const { data: st } = await supabase.rpc("ai_status");
-  return { ok: true, conversationId: conv, messages: text ? [{ id: `c${Date.now()}`, role: "assistant", text }] : [], proposals, status: st as AiStatus, sound, mode: "befehle" };
+  return { ok: true, conversationId: conv, messages: text ? [{ id: `c${Date.now()}`, role: "assistant", text, choices: res.choices?.slice(0, 4) }] : [], proposals, status: st as AiStatus, sound, mode: "befehle" };
 }
 
 // ---------------------------------------------------------------- Geräte-KI (eigener Schlüssel, Haupt-KI)

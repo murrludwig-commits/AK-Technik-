@@ -3,6 +3,8 @@ export interface ChatMessage {
   id: string;
   role: "user" | "assistant" | "note";
   text: string;
+  /** Antwortknöpfe (Befehlsmodus): Antippen sendet den Text als nächste Nachricht */
+  choices?: string[];
 }
 
 export interface ChatProposal {

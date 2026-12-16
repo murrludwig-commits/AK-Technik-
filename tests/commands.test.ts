@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectIntent, extractFacts, factsFromMessages, findTitle, findDate, findLocation, findNeeds, findRange, findTime, matchScore, parseCreate, parseReminder, parseSound } from "@/lib/commands/parse";
+import { cleanName, detectIntent, extractFacts, parseDefect, parseLoan, parseReschedule, parseReturn, parseTask, factsFromMessages, findTitle, findDate, findLocation, findNeeds, findRange, findTime, matchScore, parseCreate, parseReminder, parseSound } from "@/lib/commands/parse";
 
 // Dienstag, 15.12.2026
 const TODAY = "2026-12-15";
@@ -145,5 +145,47 @@ describe("Gedächtnis im Chat", () => {
   });
   it("Name über „heißt“", () => {
     expect(findTitle("Das Ganze heißt Sommerfest 2027")).toBe("Sommerfest 2027");
+  });
+});
+
+describe("Neue Befehle", () => {
+  const today = "2026-12-16"; // Mittwoch
+  const k = (t: string) => detectIntent(t, today).kind;
+  it("erkennt Aufgaben, Ausleihe, Rückgabe, Defekt, Verschieben, Absagen", () => {
+    expect(k("Neue Aufgabe: Kabel aufrollen für Mia bis Freitag")).toBe("aufgabe");
+    expect(k("Lege eine Aufgabe an: Lager aufräumen")).toBe("aufgabe");
+    expect(k("Ich nehme 2 Funkmikros bis Montag")).toBe("ausleihen");
+    expect(k("Mischpult ausleihen")).toBe("ausleihen");
+    expect(k("Ich habe das Mischpult zurückgegeben")).toBe("zurueckgeben");
+    expect(k("Der Beamer im Raum 12 ist kaputt, die Lampe flackert")).toBe("defekt_melden");
+    expect(k("Das Mikro funktioniert nicht mehr")).toBe("defekt_melden");
+    expect(k("Verschieb das Frühlingskonzert auf 19 Uhr")).toBe("verschieben");
+    expect(k("Sag die Probe ab")).toBe("absagen");
+    expect(k("Frühlingskonzert absagen")).toBe("absagen");
+  });
+  it("erkennt Fragen", () => {
+    expect(detectIntent("Wer hat das Mischpult?", today)).toEqual({ kind: "wer_hat", query: "mischpult" });
+    expect(k("Was habe ich noch ausgeliehen?")).toBe("wer_hat");
+    expect(detectIntent("Wer ist beim Frühlingskonzert dabei?", today)).toMatchObject({ kind: "wer_dabei", query: "fruehlingskonzert" });
+    expect(detectIntent("Bin ich am Freitag eingeteilt?", today)).toMatchObject({ kind: "wer_dabei", query: null, date: "2026-12-18" });
+    expect(detectIntent("Was fehlt noch beim Frühlingskonzert?", today)).toMatchObject({ kind: "checkliste", query: "fruehlingskonzert" });
+    expect(detectIntent("Wer ist Ansprechpartner für das Sommerfest?", today)).toMatchObject({ kind: "kontakt", query: "sommerfest" });
+  });
+  it("lässt bisherige Befehle unverändert", () => {
+    expect(k("Welche Geräte sind defekt?")).toBe("defekt");
+    expect(k("Zeig meine Aufgaben")).toBe("aufgaben");
+  });
+  it("zerlegt Aufgaben", () => {
+    const p = parseTask("Neue Aufgabe: Kabel aufrollen für Mia bis Freitag 16 Uhr", today);
+    expect(p.title).toBe("Kabel aufrollen");
+    expect(p.peopleText).toBe("Mia");
+    expect(p.due).toEqual({ date: "2026-12-18", time: "16:00" });
+  });
+  it("zerlegt Ausleihe, Rückgabe, Defekt und Verschieben", () => {
+    expect(parseLoan("Ich nehme 2 Funkmikros bis Montag", today)).toEqual({ qty: 2, name: "funkmikros", due: "2026-12-21" });
+    expect(parseReturn("Ich habe das Mischpult zurückgegeben")).toBe("mischpult");
+    expect(parseDefect("Der Beamer im Raum 12 ist kaputt").name).toBe("beamer");
+    expect(parseReschedule("Verschieb das Frühlingskonzert auf den 20.3. um 18 Uhr", today)).toEqual({ name: "fruehlingskonzert", date: "2027-03-20", time: "18:00" });
+    expect(cleanName("den beamer am freitag")).toBe("beamer");
   });
 });
