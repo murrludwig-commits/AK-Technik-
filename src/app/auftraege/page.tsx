@@ -104,14 +104,14 @@ async function Orders({ searchParams }: { searchParams: Search }) {
       {error && <p className="notice notice--error">Aufträge konnten nicht geladen werden: {error.message}</p>}
 
       <div className="table-wrap">
-        <table className="table">
+        <table className="table table--fit">
           <caption className="sr-only">{orders.length} Aufträge</caption>
           <thead>
             <tr>
               <th scope="col" style={{ width: "32%" }}>Auftrag</th>
               <th scope="col" style={{ width: "20%" }}>Termin</th>
-              <th scope="col" style={{ width: "16%" }}>Ort</th>
-              <th scope="col" style={{ width: "14%" }}>Verantwortlich</th>
+              <th scope="col" className="hide-mobile" style={{ width: "16%" }}>Ort</th>
+              <th scope="col" className="hide-mobile" style={{ width: "14%" }}>Verantwortlich</th>
               <th scope="col" style={{ width: "18%" }}>Status</th>
             </tr>
           </thead>
@@ -126,8 +126,8 @@ async function Orders({ searchParams }: { searchParams: Search }) {
                   </div>
                 </th>
                 <td>{dtFmt.format(new Date(o.starts_at))}</td>
-                <td>{o.location ?? "–"}</td>
-                <td>{(o.lead_id && leadName.get(o.lead_id)) ?? "–"}</td>
+                <td className="hide-mobile">{o.location ?? "–"}</td>
+                <td className="hide-mobile">{(o.lead_id && leadName.get(o.lead_id)) ?? "–"}</td>
                 <td>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     <StatusChip status={o.status} customId={o.custom_status_id} />
