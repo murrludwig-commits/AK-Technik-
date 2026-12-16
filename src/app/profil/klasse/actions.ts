@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fail, type ActionResult } from "@/lib/action-result";
 import { checkClassLevel, friendlyError, text } from "@/lib/validation";
@@ -19,5 +20,6 @@ export async function saveMyClass(_p: ActionResult, form: FormData): Promise<Act
     p_label: type === "schueler" ? text(form, "class_label").slice(0, 10) : "",
   });
   if (error) return fail(friendlyError(error.message));
+  revalidatePath("/", "layout");
   redirect("/");
 }
