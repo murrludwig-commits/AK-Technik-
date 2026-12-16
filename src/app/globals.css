@@ -2629,3 +2629,9 @@ a.kpi:hover {
 .prereg-item__side { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .prereg-item__side .form { gap: 6px; }
 .prereg-item__side .form__actions { margin: 0; }
+
+/* Willkommen nach der Aktivierung */
+.welcome-facts { display: grid; gap: 8px; margin: 0; }
+.welcome-facts div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.welcome-facts dt { color: var(--text-soft, #9fb0d0); }
+.welcome-facts dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
