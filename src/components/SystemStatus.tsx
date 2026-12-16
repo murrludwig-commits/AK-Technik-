@@ -25,10 +25,11 @@ const JOB: Record<string, string> = {
   "ak-push": "Push-Meldungen verschicken",
   "ak-datenschutz": "Datenschutz-Bereinigung",
   "ak-mitgliedschaft-austritt": "Austritte zum Schuljahresende",
+  "ak-backup": "Nächtliche Sicherung",
 };
 const BUCKET: Record<string, string> = {
   files: "Dateien", "chat-files": "Chat-Anhänge", avatars: "Profilfotos", "inventory-photos": "Gerätefotos",
-  knowledge: "Wissensablage", branding: "Logo",
+  knowledge: "Wissensablage", branding: "Logo", backups: "Sicherungen",
 };
 
 const mb = (b: number) => (b / 1048576).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " MB";

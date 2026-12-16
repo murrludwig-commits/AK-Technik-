@@ -44,6 +44,10 @@ const ACTION_LABEL: Record<string, string> = {
   "system.feature": "Funktion an-/ausgeschaltet",
   "security.signout": "Person überall abgemeldet",
   "security.own_signout": "Eigenes Gerät abgemeldet",
+  "backup.created": "Sicherung erstellt",
+  "backup.failed": "Sicherung fehlgeschlagen",
+  "backup.restored": "Einträge aus Sicherung zurückgeholt",
+  "backup.keep": "Backup-Aufbewahrung geändert",
 };
 
 export default function SystemPage() {
@@ -72,6 +76,7 @@ async function SystemContent() {
         <Link href="/system/steuerung" className="btn">Systemsteuerung (Wartung, Funktionen)</Link>
         {(can(user, "audit.view") || can(user, "users.manage")) && <Link href="/system/sicherheit" className="btn">Sicherheit (Geräte, Anmeldungen)</Link>}
         {can(user, "users.manage") && <Link href="/system/datenschutz" className="btn">Datenschutz</Link>}
+        {user.isOwner && <Link href="/system/backups" className="btn">Backups</Link>}
         {can(user, "ai.manage") && <Link href="/ki/einstellungen" className="btn">KI-Einstellungen</Link>}
       </nav>
 
