@@ -111,5 +111,5 @@ export async function activateAccount(_prev: ActionResult, form: FormData): Prom
 
   const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.value, password: password.value });
   if (signInError) return fail("Dein Konto ist aktiviert. Bitte melde dich jetzt mit deiner E-Mail und deinem neuen Passwort an.");
-  redirect("/");
+  redirect("/willkommen");
 }
