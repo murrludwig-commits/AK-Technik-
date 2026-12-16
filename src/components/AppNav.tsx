@@ -4,6 +4,8 @@ import type { AiStatus } from "@/lib/ai/types";
 import { AkInfoBubble } from "./ai/AkInfoBubble";
 import { BottomNav } from "./BottomNav";
 import { LockScreen } from "./security/LockScreen";
+import { IncomingCall } from "./calls/IncomingCall";
+import { requireSupabaseConfig } from "@/lib/env";
 
 /** Navigation und KI-Sprechblase nur für angemeldete, aktive Benutzer. */
 export async function AppNav() {
@@ -26,6 +28,7 @@ export async function AppNav() {
     <>
       <BottomNav permissions={[...user.permissions]} isOwner={user.isOwner} badges={{ chat: count ?? 0 }} />
       {pinState?.enabled && <LockScreen minutes={pinState.minutes} />}
+      {can(user, "chat.use") && <IncomingCall me={user.id} supabaseUrl={requireSupabaseConfig().url} supabaseKey={requireSupabaseConfig().publishableKey} />}
       {ai && ai.allowed && (ai.enabled || can(user, "ai.manage")) && <AkInfoBubble status={ai} isManager={can(user, "ai.manage")} />}
     </>
   );

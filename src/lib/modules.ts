@@ -81,7 +81,7 @@ export const MODULES: readonly AppModule[] = [
   { id: "system", label: "System", description: "Systemstatus und Protokolle", href: "/system", icon: "shield", phase: 0, available: true, primary: true, permission: "system.view" },
   { id: "profil", label: "Profil", description: "Eigene Daten, Passwort, Abmelden", href: "/profil", icon: "user", phase: 1, available: true, primary: true },
   { id: "ki", label: "AK Info", description: "KI-Assistent (Sprechblase rechts unten)", href: "/ki", icon: "ai", phase: 8, available: true, primary: false, permission: "ai.use" },
-  { id: "telefonie", label: "Telefonie", description: "Einzel-, Gruppen- und Videoanrufe", href: "/telefonie", icon: "phone", phase: 11, available: false, primary: false },
+  { id: "telefonie", label: "Anrufe", description: "Einzel-, Gruppen- und Videoanrufe, Verlauf und Erreichbarkeit", href: "/anrufe", icon: "phone", phase: 11, available: true, primary: true, permission: "chat.use" },
 ] as const;
 
 /** Darf ein Benutzer mit diesen Rechten das Modul sehen? */
