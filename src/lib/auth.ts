@@ -45,6 +45,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/anmelden");
+  // Zwei-Faktor-Anmeldung eingerichtet, aber in dieser Sitzung noch kein Code eingegeben
+  if (await needsSecondFactor()) redirect("/anmelden/code");
   if (!user.isOwner && user.profile.status !== "active") redirect("/freigabe");
   // Wartungs- und Notfallmodus: nur Owner und Admins (die Datenbank sperrt die Rechte zusätzlich selbst)
   const state = await getSystemState();
@@ -54,4 +56,11 @@ export async function requireUser(): Promise<CurrentUser> {
 
 export function can(user: CurrentUser, permission: string): boolean {
   return user.isOwner || user.permissions.has(permission);
+}
+
+/** Wahr, wenn ein zweiter Faktor eingerichtet ist, die Sitzung ihn aber noch nicht bestätigt hat (aal1 → aal2). */
+export async function needsSecondFactor(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  return Boolean(data && data.nextLevel === "aal2" && data.currentLevel !== "aal2");
 }

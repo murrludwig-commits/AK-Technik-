@@ -15,6 +15,8 @@ export async function signIn(_prev: ActionResult, form: FormData): Promise<Actio
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email: email.value, password });
   if (error) return fail(friendlyError(error.message));
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/anmelden/code");
   redirect("/");
 }
 

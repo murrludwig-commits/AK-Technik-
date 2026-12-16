@@ -62,6 +62,7 @@ async function ProfileContent() {
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>
             Name, Klasse und Rolle ändern Administratoren bzw. der Owner.
           </p>
+          <Link href="/profil/sicherheit" className="btn" style={{ alignSelf: "flex-start" }}>Sicherheit: Zwei-Faktor, PIN, Passkeys</Link>
           <Link href="/profil/datenschutz" className="btn" style={{ alignSelf: "flex-start" }}>Datenschutz: Daten herunterladen, Einwilligungen, Löschung</Link>
         </section>
 

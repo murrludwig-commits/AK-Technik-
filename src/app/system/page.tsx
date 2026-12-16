@@ -51,6 +51,10 @@ const ACTION_LABEL: Record<string, string> = {
   "custom.field": "Eigenes Feld geändert",
   "custom.status": "Eigener Status geändert",
   "custom.status_name": "Statusname geändert",
+  "security.pin_set": "PIN-Sperre eingerichtet",
+  "security.pin_removed": "PIN-Sperre ausgeschaltet",
+  "security.pin_lockout": "Abgemeldet nach 5 falschen PINs",
+  "security.mfa_reset": "Zwei-Faktor-Anmeldung zurückgesetzt",
 };
 
 export default function SystemPage() {

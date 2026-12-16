@@ -371,3 +371,9 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - System → Eigene Felder und Status (Owner): Zusatzfelder für Geräte, Aufträge und Aufgaben (Text, Zahl, Datum, Ja/Nein, Auswahl), Prüfung der Werte in der Datenbank; Anzeige und Bearbeitung auf den Detailseiten
 - Vorhandene Status von Aufträgen und Aufgaben umbenennen; eigene Zusatzstatus mit festem Grundstatus (Kalender, Erinnerungen, Statistik bleiben korrekt), automatisch entfernt, wenn sich der Grundstatus ändert
 - Damit ist Phase 10 abgeschlossen
+
+✅ **Phase 1b: Weitere Anmeldewege (16.12.2026)**
+- Zwei-Faktor-Anmeldung mit Authenticator-App (TOTP), serverseitig erzwungen (`has_permission`/`is_owner` nur mit aal2, sobald ein Faktor eingerichtet ist); Code-Seite `/anmelden/code`; Zurücksetzen durch Admins (Admins/Owner nur durch den Owner)
+- PIN-Bildschirmsperre nach einstellbarer Inaktivität, 5 Fehlversuche → Abmeldung
+- Passkeys und Google-/Apple-Anmeldung vorbereitet: erscheinen automatisch, sobald im Supabase-Projekt eingeschaltet
+- Browsertest `tests/e2e/zwei-faktor.e2e.cjs` (12 Prüfungen) mit echtem Testkonto bestanden

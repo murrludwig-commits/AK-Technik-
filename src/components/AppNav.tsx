@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { AiStatus } from "@/lib/ai/types";
 import { AkInfoBubble } from "./ai/AkInfoBubble";
 import { BottomNav } from "./BottomNav";
+import { LockScreen } from "./security/LockScreen";
 
 /** Navigation und KI-Sprechblase nur für angemeldete, aktive Benutzer. */
 export async function AppNav() {
@@ -16,10 +17,15 @@ export async function AppNav() {
     ai = data as AiStatus | null;
   }
   // Ungelesene Benachrichtigungen (Nachrichten, Erwähnungen, Aufgaben …) als Zahl am Chat-Symbol.
-  const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  const [{ count }, { data: pin }] = await Promise.all([
+    supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    supabase.rpc("pin_status"),
+  ]);
+  const pinState = pin as { enabled: boolean; minutes: number } | null;
   return (
     <>
       <BottomNav permissions={[...user.permissions]} isOwner={user.isOwner} badges={{ chat: count ?? 0 }} />
+      {pinState?.enabled && <LockScreen minutes={pinState.minutes} />}
       {ai && ai.allowed && (ai.enabled || can(user, "ai.manage")) && <AkInfoBubble status={ai} isManager={can(user, "ai.manage")} />}
     </>
   );
