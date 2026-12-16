@@ -342,3 +342,10 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Tests: `tests/ai-device.test.ts`, 18 Browser-Prüfungen (`tests/e2e/ki-geraet.e2e.cjs`, Google nachgestellt)
 
 **Offen: Phase 1b** – Google- und Apple-Anmeldung, Passkey, PIN-Schnellzugriff, Zwei-Faktor-Authentifizierung, Geräteverwaltung und Abmelden aus der Ferne, Anmeldung mit Benutzername, Mehrfachbearbeitung von Benutzern. Dafür werden Einstellungen bzw. Entwicklerkonten benötigt (Google Cloud, Apple Developer, ggf. eigener E-Mail-Versand).
+
+✅ **Phase 9 (Teil 1): Statistiken und Berichte (16.12.2026)**
+- Seite „Statistiken“: Zeitraum wählbar (Monat, Vormonat, Schuljahr 1.8.–31.7., Jahr, 12 Monate, eigener Zeitraum)
+- Mitglieder, Aufträge (nach Art/Status, Ø Bearbeitungszeit, überfällig, Stunden), Termine, Inventar (Wert, Kategorien, Zustand, Ausleihen, Reservierungen/Auslastung, Reparaturen), Aufgaben, Nachrichten, KI-Nutzung, Monatsverlauf
+- Alle Zahlen live aus der Datenbank (`stats_overview`), Rechte serverseitig: allgemeine Zahlen mit `stats.view`, Personen nur mit neuem Recht `stats.people` (Admin) oder Owner; jede Person sieht ihre eigene Aktivität
+- Monats-, Jahres- und Schuljahresbericht als Druckansicht (PDF über „Drucken“), Export als CSV für Excel
+- Noch offen: echte .xlsx/.docx-Dateien, Berichtsversand per E-Mail und automatischer Export (brauchen einen E-Mail-Dienst)

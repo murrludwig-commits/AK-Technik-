@@ -2580,3 +2580,35 @@ a.kpi:hover {
 .ai-keypanel input[type="password"] {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+/* ------------------------------------------------------------------
+   Statistik-Diagramme (Phase 9): eine Reihe in Akzentfarbe, Werte als Text
+   ------------------------------------------------------------------ */
+.barlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.barlist__row { display: grid; grid-template-columns: minmax(90px, 32%) 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.barlist__label { color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barlist__track { height: 12px; }
+.barlist__bar { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.barlist__value { font-variant-numeric: tabular-nums; color: var(--text); min-width: 3ch; text-align: right; }
+.columns { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.columns__plot { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid var(--border); padding-top: 18px; }
+.columns__col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.columns__col:hover .columns__bar { background: var(--accent-strong); }
+.columns__col:hover .columns__val--quiet { visibility: visible; }
+.columns__bar { width: min(70%, 28px); background: var(--accent); border-radius: 4px 4px 0 0; }
+.columns__val { font-size: 11px; color: var(--text); font-variant-numeric: tabular-nums; margin-bottom: 3px; white-space: nowrap; }
+.columns__val--quiet { visibility: hidden; }
+.columns__label { position: absolute; bottom: -20px; font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.columns__plot + .columns__table { margin-top: 18px; }
+.columns__table summary { cursor: pointer; font-size: 13px; color: var(--text-muted); }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+@media (max-width: 520px) {
+  .columns__label { font-size: 9px; }
+  .columns__col:nth-child(even) .columns__label { visibility: hidden; }
+}
+@media print {
+  .barlist__bar, .columns__bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #0e7490; }
+  .columns__val--quiet { visibility: visible; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .report-section { break-inside: avoid; }
+}
