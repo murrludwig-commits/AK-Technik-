@@ -25,6 +25,9 @@ export default function LoginPage() {
       <p className="muted" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
         Noch kein Konto? Der Zugang erfolgt per Einladung durch den Owner oder einen Administrator.
       </p>
+      <p className="notice notice--info" style={{ margin: 0 }}>
+        Zum ersten Mal hier und deine E-Mail wurde freigeschaltet? <Link href="/aktivieren">Konto aktivieren</Link>
+      </p>
       <Suspense fallback={null}>
         <SetupHint />
       </Suspense>
