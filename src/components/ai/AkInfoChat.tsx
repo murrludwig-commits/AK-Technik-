@@ -241,7 +241,7 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
         {proposals.map((p) => (
           <div key={p.id} className={`ai-proposal ai-proposal--${p.status}`}>
             <span className="ai-proposal__label">{p.status === "vorgeschlagen" ? "Vorschlag – bitte bestätigen" : p.status === "ausgefuehrt" ? "Ausgeführt" : p.status === "abgelehnt" ? "Abgelehnt" : "Fehlgeschlagen"}</span>
-            <span>{p.summary}</span>
+            <span style={{ whiteSpace: "pre-line" }}>{p.summary}</span>
             {p.message && p.status !== "vorgeschlagen" && <span className="muted" style={{ fontSize: 13 }}>{p.message}</span>}
             {p.link && p.status === "ausgefuehrt" && <Link href={p.link}>Öffnen</Link>}
             {p.status === "vorgeschlagen" && (

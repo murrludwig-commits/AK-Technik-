@@ -7,6 +7,7 @@ import { addDays, weekdayMonday } from "@/lib/time";
 export type Intent =
   | { kind: "hilfe" }
   | { kind: "anlegen"; text: string }
+  | { kind: "angaben"; text: string }
   | { kind: "termine"; range: Range }
   | { kind: "auftraege"; range: Range }
   | { kind: "defekt" }
@@ -132,7 +133,10 @@ const STOP = new Set(["um", "am", "ab", "mit", "und", "für", "fuer", "wir", "es
 /** Ort: „in der Aula“, „im Musiksaal“, „Raum 204“, „Ort: Sporthalle“. */
 export function findLocation(text: string): string | null {
   const ort = /\bort:?\s+([^,;.]+)/i.exec(text);
-  if (ort) return ort[1].trim().slice(0, 120);
+  if (ort) {
+    const o = ort[1].trim().replace(/^(?:ist|wird|lautet|soll sein)\s+/i, "").replace(/^(?:die|der|das|in der|in dem|im|in|auf dem|auf der|am|beim)\s+/i, "").trim();
+    if (o) return o.slice(0, 120);
+  }
   const raum = /\b(raum\s+[a-z]?\d+[a-z]?)\b/i.exec(text);
   if (raum) return raum[1].replace(/^raum/i, "Raum");
   const re = new RegExp(`\\b${LOC_PREP}\\s+((?:[A-ZÄÖÜ][\\wäöüß\\-]*)(?:\\s+(?:[A-ZÄÖÜ][\\wäöüß\\-]*|\\d+))*)`, "g");
@@ -201,6 +205,11 @@ export function findPeopleText(text: string): string {
 export function findTitle(text: string): string | null {
   const q = /[„"“»']([^"“”«']{2,80})["“”«']/.exec(text);
   if (q) return q[1].trim();
+  const named = /\b(?:name|titel|bezeichnung)(?:\s+(?:ist|lautet|soll sein))?\s*:?\s+(.+)$|\b(?:hei(?:ß|ss)t|nennt sich|nennen wir)\s+(?:das\s+|es\s+|der auftrag\s+|die veranstaltung\s+)?(.+)$/i.exec(text);
+  if (named) {
+    const t = (named[1] ?? named[2]).split(/[,;.]|\s+(?:am|um|im|in der|in|ab|von)\s+/i)[0].trim();
+    if (t.length >= 2 && t.length <= 80) return t;
+  }
   const kw = /\b(?:auftrag|veranstaltung|termin|eintrag)\s+(?:für\s+(?:das|die|den)\s+|zum\s+|zur\s+|namens\s+|mit dem namen\s+)?(.+)$/i.exec(text);
   if (!kw) return null;
   const words: string[] = [];
@@ -221,7 +230,7 @@ function titleCase(w: string): string {
 }
 
 export function parseCreate(text: string, today: string): CreateParse {
-  const t = norm(text);
+  const t = norm(text).replace(new RegExp(CONTEXT_CREATE.source, "gi"), " ").replace(/\s+/g, " ").trim();
   const date = findDate(t, today);
   const time = findTime(t);
   const f = fold(t);
@@ -286,16 +295,24 @@ export function parseSound(text: string): SoundAction | null {
 const SEARCH_FILLER = new Set(["anleitung", "anleitungen", "handbuch", "bedienungsanleitung", "zum", "zur", "zu", "der", "die", "das", "dem", "den", "über", "ueber", "von", "im", "in", "beim", "bei", "nach", "mir", "dokument", "dokumenten"]);
 
 /** Erkennt, was die Person möchte. Reihenfolge ist wichtig (spezifisch vor allgemein). */
+/** „Erstelle einen Auftrag aus den Infos“, „leg das an“, „mach daraus einen Termin“ – nutzt das im Chat Gesammelte. */
+export const CONTEXT_CREATE = /\b(?:aus|mit)\s+(?:den|diesen|meinen|allen|deinen|obigen|den obigen|den bisherigen)\s+(?:infos?|informationen|angaben|daten|details|sachen)\b|\bdaraus\b|\b(?:leg|lege|trag|trage|mach|mache|erstell|erstelle)\s+(?:das|es|ihn|sie)\s+(?:jetzt\s+)?(?:an|ein|fertig)\b|^(?:jetzt\s+)?(?:anlegen|eintragen|erstellen|so anlegen|leg an|los)[.!]*$/;
+
 export function detectIntent(text: string, today: string): Intent {
   const t = norm(text);
   const low = fold(t);
   if (!low || /^(hilfe|help|\?|was kannst du( alles)?\??|befehle|was geht)$/.test(low)) return { kind: "hilfe" };
+  if (CONTEXT_CREATE.test(low)) return { kind: "anlegen", text: t };
   const sound = parseSound(t);
   if (sound) return { kind: "sound", action: sound };
   if (/^(erinnere|erinner)\s+(mich|uns|alle)\b/.test(low) || /\berinnerung\b.*\b(an|fuer|fuer|um|am)\b/.test(low) && /\b(neue|lege|leg|setz|erstell|mach)/.test(low)) return { kind: "erinnern", text: t };
   if (/\b(meine|zeig|zeige|welche|liste)?\s*erinnerungen\b/.test(low)) return { kind: "erinnerungen" };
   if (/\b(lege?|leg|erstelle?|mach|trag|trage|plane?|neue[rn]?|neues|anlegen|eintragen|setze?)\b/.test(low) && (ORDER_WORDS.test(low) || EVENT_WORDS.some(([re]) => re.test(low)))) {
     return { kind: "anlegen", text: t };
+  }
+  // Aussagen über den geplanten Auftrag („Der Termin ist am Freitag“, „Das Treffen findet in der Aula statt“)
+  if (/^(?:der|die|das|unser|unsere)?\s*(?:termin|treffen|auftrag|veranstaltung|probe|konzert|beginn|start|ende)\s+(?:ist|wird|findet|soll|beginnt|startet|endet|geht)\b/.test(low) && isFactsOnly(t, today)) {
+    return { kind: "angaben", text: t };
   }
   if (/\b(defekt|defekte|kaputt|kaputte|beschaedigt|reparatur|vermisst|fehlen)\b/.test(low) && /\b(geraet|geraete|was|welche|zeig|liste|ist|sind)\b/.test(low)) return { kind: "defekt" };
   const avail = /\b(?:ist|sind|haben wir|gibt es)?\s*(?:noch\s+)?(.+?)\s+(?:frei|verfuegbar|verfuegbar|da|uebrig)\b/.exec(low);
@@ -317,6 +334,8 @@ export function detectIntent(text: string, today: string): Intent {
     const query = raw.split(/\s+/).filter((w) => !SEARCH_FILLER.has(w)).join(" ").trim();
     if (query.length >= 2) return { kind: "suchen", query };
   }
+  // Reine Angaben („um 18 Uhr“, „Ort ist die Aula“, „Name: Frühlingskonzert“) – werden im Chat gesammelt
+  if (!/\?\s*$/.test(t) && isFactsOnly(t, today)) return { kind: "angaben", text: t };
   return { kind: "unbekannt" };
 }
 
@@ -351,4 +370,81 @@ export function matchScore(query: string, name: string): number {
     if (n.some((x) => x === w || x === st || stem(x) === st || (st.length >= 4 && x.includes(st)) || (x.length >= 4 && st.startsWith(x)))) hits++;
   }
   return hits / q.length;
+}
+
+
+// ---------------- Gedächtnis innerhalb eines Chats ----------------
+
+/** Alles, was für einen Auftrag oder Termin bisher gesagt wurde. */
+export interface Facts {
+  kind: CreateKind | null;
+  eventKind: string | null;
+  title: string | null;
+  date: string | null;
+  start: string | null;
+  end: string | null;
+  location: string | null;
+  forAll: boolean;
+  needs: { qty: number; name: string }[];
+  peopleText: string;
+}
+
+export function emptyFacts(): Facts {
+  return { kind: null, eventKind: null, title: null, date: null, start: null, end: null, location: null, forAll: false, needs: [], peopleText: "" };
+}
+
+/** Angaben aus einer einzelnen Nachricht (nur was wirklich darin steht). */
+export function extractFacts(text: string, today: string): Partial<Facts> {
+  const t = norm(text).replace(new RegExp(CONTEXT_CREATE.source, "gi"), " ").replace(/\s+/g, " ").trim();
+  const f = fold(t);
+  const out: Partial<Facts> = {};
+  const date = findDate(t, today);
+  if (date) out.date = date.date;
+  const time = findTime(t);
+  if (time) { out.start = time.start; out.end = time.end; }
+  const loc = findLocation(t);
+  if (loc) out.location = loc;
+  const title = findTitle(t);
+  if (title) out.title = title;
+  const needs = findNeeds(t);
+  if (needs.length) out.needs = needs;
+  const people = findPeopleText(t);
+  if (people) out.peopleText = people;
+  if (/\b(fuer alle|an alle|alle mitglieder|ganzer ak|ganze ak)\b/.test(f) && !people) out.forAll = true;
+  const isOrder = ORDER_WORDS.test(f);
+  const ev = EVENT_WORDS.find(([re]) => re.test(f));
+  if (isOrder) out.kind = "auftrag";
+  else if (ev) { out.kind = "termin"; out.eventKind = ev[2]; if (!out.title) out.title = ev[1]; }
+  if (isOrder && !out.title) {
+    const w = ORDER_WORDS.exec(f)!;
+    if (!/^(auftrag|veranstaltung)$/i.test(w[1])) out.title = titleCase(w[1]);
+  }
+  return out;
+}
+
+/** Enthält die Nachricht verwertbare Angaben (und sonst keinen Befehl)? */
+export function isFactsOnly(text: string, today: string): boolean {
+  const x = extractFacts(text, today);
+  return Boolean(x.date || x.start || x.location || x.title || x.needs?.length || x.peopleText || x.forAll);
+}
+
+/** Spätere Angaben überschreiben frühere; Geräte und Personen werden ergänzt. */
+export function mergeFacts(base: Facts, add: Partial<Facts>): Facts {
+  const out: Facts = { ...base, needs: [...base.needs] };
+  for (const k of ["kind", "eventKind", "title", "date", "location"] as const) {
+    if (add[k]) (out[k] as unknown) = add[k];
+  }
+  if (add.start) { out.start = add.start; out.end = add.end ?? null; }
+  if (add.forAll) out.forAll = true;
+  if (add.peopleText) { out.peopleText = out.peopleText ? `${out.peopleText}, ${add.peopleText}` : add.peopleText; out.forAll = false; }
+  for (const n of add.needs ?? []) {
+    const i = out.needs.findIndex((x) => fold(x.name) === fold(n.name));
+    if (i >= 0) out.needs[i] = n; else out.needs.push(n);
+  }
+  return out;
+}
+
+/** Alle Angaben aus den bisherigen Nachrichten eines Chats (älteste zuerst). */
+export function factsFromMessages(messages: string[], today: string): Facts {
+  return messages.reduce((acc, m) => mergeFacts(acc, extractFacts(m, today)), emptyFacts());
 }
