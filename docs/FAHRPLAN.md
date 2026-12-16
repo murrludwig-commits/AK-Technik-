@@ -360,3 +360,9 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - System: echter Systemstatus (Speicher, Datenbank, aktive Personen, Anmeldungen, Fehler, automatische Abläufe, offene Freigaben/Anträge)
 - System → Sicherheit: angemeldete Geräte, Anmeldeprotokoll (eigenes, da Supabase Free keins führt), Warnungen, Rechte- und Systemänderungen, Person überall abmelden
 - Profil → Meine Geräte: einzelne oder alle anderen Geräte abmelden (verlorenes Gerät, Konzept §12.7)
+
+✅ **Phase 10 (Teil 3): Backups (16.12.2026)**
+- Edge Function `backup`: Sicherung aller App-Tabellen als komprimierte JSON-Datei im privaten Speicher `backups`, danach automatische Prüfung (Datei neu lesen, Zeilen vergleichen); Fehlschlag meldet sich beim Owner
+- Jede Nacht automatisch (pg_cron `ak-backup`), von Hand über System → Backups; Aufbewahrung 14 automatische und 10 manuelle Sicherungen (einstellbar)
+- Download für den Owner (signierter Link), gelöschte Einträge eines Bereichs aus einer Sicherung zurückholen (vorhandene bleiben unverändert)
+- Grenzen: Dateien selbst sind nicht enthalten (nur ihre Liste); Konten und Protokolle nicht wiederherstellbar; Sicherungen liegen im selben Supabase-Projekt → regelmäßig herunterladen
