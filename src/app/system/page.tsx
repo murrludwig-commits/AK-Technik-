@@ -31,6 +31,13 @@ const ACTION_LABEL: Record<string, string> = {
   "invitation.create": "Einladung erstellt",
   "invitation.revoke": "Einladung widerrufen",
   "profile.self_update": "Eigenes Profil geändert",
+  "privacy.consent": "Einwilligung geändert",
+  "privacy.deletion_requested": "Löschung beantragt",
+  "privacy.deletion_withdrawn": "Löschantrag zurückgezogen",
+  "privacy.deletion_rejected": "Löschantrag abgelehnt",
+  "privacy.anonymized": "Konto gelöscht (anonymisiert)",
+  "privacy.retention_rule": "Aufbewahrungsfrist geändert",
+  "privacy.consent_kind": "Einwilligungsart geändert",
 };
 
 export default function SystemPage() {
@@ -65,6 +72,7 @@ async function SystemContent() {
         <section className="card" aria-labelledby="h-app">
           <h2 id="h-app" className="card__title">Anwendung</h2>
           {can(user, "ai.manage") && <Link href="/ki/einstellungen" className="btn" style={{ alignSelf: "flex-start" }}>KI-Einstellungen (AK Info)</Link>}
+          {can(user, "users.manage") && <Link href="/system/datenschutz" className="btn" style={{ alignSelf: "flex-start" }}>Datenschutz (Löschanträge, Einwilligungen, Fristen)</Link>}
           <dl className="dl">
             <div><dt>App-Version</dt><dd>{pkg.version}</dd></div>
             <div><dt>Verfügbare Module</dt><dd>{available} von {MODULES.length}</dd></div>
