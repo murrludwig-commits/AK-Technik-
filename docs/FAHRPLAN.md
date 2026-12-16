@@ -366,3 +366,8 @@ Im AK Technik werden Daten von **Schülerinnen und Schülern** verarbeitet, teil
 - Jede Nacht automatisch (pg_cron `ak-backup`), von Hand über System → Backups; Aufbewahrung 14 automatische und 10 manuelle Sicherungen (einstellbar)
 - Download für den Owner (signierter Link), gelöschte Einträge eines Bereichs aus einer Sicherung zurückholen (vorhandene bleiben unverändert)
 - Grenzen: Dateien selbst sind nicht enthalten (nur ihre Liste); Konten und Protokolle nicht wiederherstellbar; Sicherungen liegen im selben Supabase-Projekt → regelmäßig herunterladen
+
+✅ **Phase 10 (Teil 4): Eigene Felder und Status (16.12.2026)**
+- System → Eigene Felder und Status (Owner): Zusatzfelder für Geräte, Aufträge und Aufgaben (Text, Zahl, Datum, Ja/Nein, Auswahl), Prüfung der Werte in der Datenbank; Anzeige und Bearbeitung auf den Detailseiten
+- Vorhandene Status von Aufträgen und Aufgaben umbenennen; eigene Zusatzstatus mit festem Grundstatus (Kalender, Erinnerungen, Statistik bleiben korrekt), automatisch entfernt, wenn sich der Grundstatus ändert
+- Damit ist Phase 10 abgeschlossen

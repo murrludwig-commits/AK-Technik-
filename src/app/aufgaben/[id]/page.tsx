@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CustomFields, CustomStatusForm } from "@/components/custom/CustomFields";
 import { FileAttachments } from "@/components/files/FileAttachments";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -11,7 +12,7 @@ import { PriorityChip } from "@/components/orders/Badges";
 import { can, requireUser } from "@/lib/auth";
 import { TONE_CLASS } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/server";
-import { RECURRENCE, TASK_DONE, TASK_STATUS, formatMinutes, isOverdue, taskStatusLabel, taskStatusTone } from "@/lib/tasks";
+import { RECURRENCE, TASK_DONE, TASK_STATUS, formatMinutes, isOverdue, taskStatusLabel, taskStatusText, taskStatusTone } from "@/lib/tasks";
 import { berlinDay } from "@/lib/time";
 import {
   addChecklist, addComment, approveTask, handover, logTime, removeChecklist,
@@ -38,6 +39,8 @@ const HISTORY: Record<string, (d: Record<string, unknown>) => string> = {
   updated: () => "Angaben geändert",
   assigned: () => "Zuweisung geändert",
   status: (d) => `Status: ${taskStatusLabel(String(d.von ?? ""))} → ${taskStatusLabel(String(d.nach ?? ""))}`,
+  custom_fields: () => "Zusatzfelder geändert",
+  custom_status: (d) => (d.status ? `Eigener Status: ${String(d.status)}` : "Eigener Status entfernt"),
   approved: () => "Erledigung abgenommen",
   progress: (d) => `Fortschritt auf ${String(d.fortschritt ?? "?")} %`,
   volunteered: () => "Freiwillig übernommen",
@@ -104,7 +107,7 @@ async function Task({ params, searchParams }: { params: Promise<{ id: string }>;
           <p className="eyebrow" style={{ margin: 0 }}><Link href="/aufgaben">Aufgaben</Link> / {t.task_number}</p>
           <h1 className="page-title">{t.title}</h1>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-            <span className={`chip ${TONE_CLASS[taskStatusTone(t.status)]}`}>{taskStatusLabel(t.status)}</span>
+            <span className={`chip ${TONE_CLASS[taskStatusTone(t.status)]}`}>{taskStatusText(t.status, t.custom_status_id)}</span>
             <PriorityChip priority={t.priority} />
             {overdue && <span className="chip chip--error">Überfällig</span>}
             {t.needs_approval && (t.approved_at ? <span className="chip chip--ok">Abgenommen</span> : <span className="chip chip--neutral">Abnahme nötig</span>)}
@@ -165,6 +168,8 @@ async function Task({ params, searchParams }: { params: Promise<{ id: string }>;
         </section>
       </div>
 
+      <CustomFields entity="task" id={t.id} values={t.custom} canEdit={canWork} />
+
       {canWork && (
         <section className="card" aria-labelledby="h-status">
           <h2 id="h-status" className="card__title">Status und Fortschritt</h2>
@@ -174,9 +179,10 @@ async function Task({ params, searchParams }: { params: Promise<{ id: string }>;
             <ActionForm action={setTaskStatus} submitLabel="Status setzen" variant="secondary" className="form form--inline">
               <input type="hidden" name="task_id" value={t.id} />
               <SelectField label="Status" name="status" defaultValue={t.status}>
-                {TASK_STATUS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+                {TASK_STATUS.map((s) => <option key={s.key} value={s.key}>{taskStatusLabel(s.key)}</option>)}
               </SelectField>
             </ActionForm>
+            <CustomStatusForm entity="task" id={t.id} current={t.custom_status_id ?? null} canEdit={canWork} />
             <ActionForm action={setProgress} submitLabel="Fortschritt speichern" variant="secondary" className="form form--inline">
               <input type="hidden" name="task_id" value={t.id} />
               <Field label="Fortschritt in %" name="progress" type="number" min={0} max={100} step={5} defaultValue={String(t.progress)} />

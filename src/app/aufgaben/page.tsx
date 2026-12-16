@@ -8,7 +8,7 @@ import { PriorityChip } from "@/components/orders/Badges";
 import { can, requireUser } from "@/lib/auth";
 import { TONE_CLASS } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/server";
-import { KANBAN_COLUMNS, TASK_DONE, columnFor, isOverdue, taskStatusLabel, taskStatusTone } from "@/lib/tasks";
+import { KANBAN_COLUMNS, TASK_DONE, columnFor, isOverdue, taskStatusText, taskStatusTone } from "@/lib/tasks";
 import { volunteer } from "./actions";
 
 export const metadata: Metadata = { title: "Aufgaben" };
@@ -38,7 +38,7 @@ function nowMs(): number {
 }
 
 interface Row {
-  id: string; task_number: string; title: string; status: string; priority: string; due_at: string | null; progress: number;
+  id: string; task_number: string; title: string; status: string; custom_status_id: string | null; priority: string; due_at: string | null; progress: number;
   open_for_volunteers: boolean; max_volunteers: number | null; needs_approval: boolean; approved_at: string | null;
   responsible_id: string | null; team_id: string | null; order_id: string | null;
   task_assignees: { user_id: string }[];
@@ -51,7 +51,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
   const supabase = await createClient();
 
   let query = supabase.from("tasks")
-    .select("id, task_number, title, status, priority, due_at, progress, open_for_volunteers, max_volunteers, needs_approval, approved_at, responsible_id, team_id, order_id, task_assignees(user_id)")
+    .select("id, task_number, title, status, custom_status_id, priority, due_at, progress, open_for_volunteers, max_volunteers, needs_approval, approved_at, responsible_id, team_id, order_id, task_assignees(user_id)")
     .order("due_at", { ascending: true, nullsFirst: false }).limit(400);
   query = filter === "erledigt" ? query.in("status", [...TASK_DONE]) : query.not("status", "in", `(${TASK_DONE.join(",")})`);
   const term = q.replace(/[,()*%\\]/g, " ").trim().slice(0, 60);
@@ -163,7 +163,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
                   <td style={isOverdue(t, now) ? { color: "var(--error-fg)", fontWeight: 600 } : undefined}>{t.due_at ? dFmt.format(new Date(t.due_at)) : "–"}</td>
                   <td>{t.task_assignees.map((a) => names.get(a.user_id) ?? "Mitglied").join(", ") || "–"}</td>
                   <td>{t.progress} %</td>
-                  <td><span className={`chip ${TONE_CLASS[taskStatusTone(t.status)]}`}>{taskStatusLabel(t.status)}</span></td>
+                  <td><span className={`chip ${TONE_CLASS[taskStatusTone(t.status)]}`}>{taskStatusText(t.status, t.custom_status_id)}</span></td>
                 </tr>
               ))}
             </tbody>

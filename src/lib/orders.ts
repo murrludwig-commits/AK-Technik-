@@ -1,3 +1,4 @@
+import { customStatus, overrideLabel } from "./status-labels";
 /** Auftragsstatus laut Konzept §8.3 – Schlüssel wie in der Datenbank, in Ablaufreihenfolge. */
 export const ORDER_STATUS = [
   { key: "neu", label: "Neu", tone: "info" },
@@ -30,8 +31,14 @@ export const PRIORITIES = [
 export function isOrderStatus(v: string): v is OrderStatus {
   return ORDER_STATUS.some((s) => s.key === v);
 }
+/** Anzeigename eines Auftragsstatus (eigener Name des Owners hat Vorrang). */
 export function statusLabel(k: string): string {
-  return ORDER_STATUS.find((s) => s.key === k)?.label ?? k;
+  return overrideLabel("order", k) ?? ORDER_STATUS.find((s) => s.key === k)?.label ?? k;
+}
+/** Anzeigename mit Zusatzstatus, falls einer gesetzt ist. */
+export function orderStatusText(status: string, customId?: string | null): string {
+  const c = customStatus(customId);
+  return c && c.base === status ? c.label : statusLabel(status);
 }
 export function statusTone(k: string): string {
   return ORDER_STATUS.find((s) => s.key === k)?.tone ?? "neutral";
