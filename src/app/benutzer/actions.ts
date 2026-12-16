@@ -187,3 +187,15 @@ export async function revokeInvitation(_p: ActionResult, form: FormData): Promis
   revalidatePath("/benutzer/einladungen");
   return ok("Einladung widerrufen.");
 }
+
+/** Zwei-Faktor-Anmeldung einer Person zurücksetzen (z. B. Handy verloren). */
+export async function resetMfa(_p: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = checkUuid(text(form, "user_id"));
+  if (!id.ok) return fail(id.error);
+  if (form.get("confirm") !== "on") return fail("Bitte bestätige das Zurücksetzen.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_reset_mfa", { p_user: id.value });
+  if (error) return fail(friendlyError(error.message));
+  revalidatePath(`/benutzer/${id.value}`);
+  return ok(data ? "Zwei-Faktor-Anmeldung zurückgesetzt und alle Geräte abgemeldet." : "Es war keine Zwei-Faktor-Anmeldung eingerichtet.");
+}

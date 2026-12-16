@@ -10,7 +10,7 @@ import { Field, SelectField } from "@/components/form/Field";
 import { can, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fullName, type Permission, type Profile, type Role } from "@/lib/types";
-import { extendMembership, setOverride, setRole, setStatus, updateMember } from "../actions";
+import { extendMembership, resetMfa, setOverride, setRole, setStatus, updateMember } from "../actions";
 
 export const metadata: Metadata = { title: "Benutzer" };
 
@@ -154,6 +154,12 @@ async function UserDetail({ params }: { params: Promise<{ id: string }> }) {
         </section>
       </div>
 
+      {mayManage && !isSelf && (
+        <Suspense fallback={null}>
+          <MfaReset userId={p.id} />
+        </Suspense>
+      )}
+
       {can(me, "roles.manage") && !p.is_owner && (!isAdminTarget || me.isOwner) && (
         <section className="card" aria-labelledby="h-rechte">
           <h2 id="h-rechte" className="card__title">Individuelle Rechte</h2>
@@ -202,5 +208,22 @@ function StatusButton({ id, status, label, danger }: { id: string; status: strin
       <input type="hidden" name="user_id" value={id} />
       <input type="hidden" name="status" value={status} />
     </ActionForm>
+  );
+}
+
+/** Zwei-Faktor-Anmeldung zurücksetzen, wenn die Person ihr Handy mit der Code-App verloren hat. */
+async function MfaReset({ userId }: { userId: string }) {
+  const supabase = await createClient();
+  const { data: enabled } = await supabase.rpc("user_mfa_enabled", { p_user: userId });
+  if (!enabled) return null;
+  return (
+    <section className="card" aria-labelledby="h-mfa">
+      <h2 id="h-mfa" className="card__title">Zwei-Faktor-Anmeldung <span className="chip chip--ok">an</span></h2>
+      <ActionForm action={resetMfa} submitLabel="Zurücksetzen" variant="danger">
+        <input type="hidden" name="user_id" value={userId} />
+        <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nur, wenn die Person keinen Zugriff mehr auf ihre Code-App hat. Alle Geräte werden abgemeldet; danach meldet sie sich nur mit Passwort an und richtet die App neu ein.</p>
+        <label className="check"><input type="checkbox" name="confirm" required /> Identität der Person geprüft</label>
+      </ActionForm>
+    </section>
   );
 }

@@ -2612,3 +2612,8 @@ a.kpi:hover {
   .stats-grid { grid-template-columns: 1fr 1fr; }
   .report-section { break-inside: avoid; }
 }
+
+/* PIN-Bildschirmsperre */
+.lockscreen { position: fixed; inset: 0; z-index: 1000; background: rgba(4, 10, 26, 0.96); backdrop-filter: blur(12px); display: grid; place-items: center; padding: 20px; }
+.lockscreen__card { width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.lockscreen__pin { font-size: 28px; letter-spacing: 0.4em; text-align: center; padding: 10px; }
