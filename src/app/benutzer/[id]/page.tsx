@@ -10,7 +10,7 @@ import { Field, SelectField } from "@/components/form/Field";
 import { can, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fullName, type Permission, type Profile, type Role } from "@/lib/types";
-import { extendMembership, resetMfa, setOverride, setRole, setStatus, updateMember } from "../actions";
+import { extendMembership, resetMfa, setOverride, setPersonType, setRole, setStatus, updateMember } from "../actions";
 
 export const metadata: Metadata = { title: "Benutzer" };
 
@@ -97,7 +97,24 @@ async function UserDetail({ params }: { params: Promise<{ id: string }> }) {
                 <Field label="Aufgabenbereich" name="area" defaultValue={p.area ?? ""} maxLength={80} />
               </div>
             </ActionForm>
-          ) : (
+          ) : null}
+          {mayManage && (
+            <ActionForm action={setPersonType} submitLabel="Art speichern" variant="secondary">
+              <input type="hidden" name="user_id" value={p.id} />
+              <SelectField
+                label="Art"
+                name="person_type"
+                defaultValue={p.person_type ?? ""}
+                required
+                hint="Lehrer/innen können sich nicht selbst als Lehrer eintragen – das stellst du hier um. Lehrer/innen werden nie automatisch entfernt."
+              >
+                <option value="" disabled>Bitte wählen</option>
+                <option value="schueler">Schüler/in</option>
+                <option value="lehrer">Lehrer/in</option>
+              </SelectField>
+            </ActionForm>
+          )}
+          {!mayManage && (
             <dl className="dl">
               <div><dt>Art</dt><dd>{p.person_type === "lehrer" ? "Lehrer/in" : p.person_type === "schueler" ? "Schüler/in" : "–"}</dd></div>
               <div><dt>Klasse</dt><dd>{p.class_label ?? p.class_level ?? "–"}</dd></div>
