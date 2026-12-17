@@ -83,9 +83,45 @@ export function eventDays(e: Pick<CalEvent, "starts_at" | "ends_at">): string[] 
 
 /** Ein .ics-Feld maskieren (RFC 5545). */
 export function icsEscape(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
 
 export function icsDate(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
+export interface IcsEvent {
+  id: string;
+  calendar_key: string;
+  title: string;
+  description?: string | null;
+  location?: string | null;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  cancelled: boolean;
+}
+
+/** Termine als iCalendar-Text (RFC 5545) – für Download und Abo-Link. */
+export function buildIcs(events: IcsEvent[], opts: { name?: string; refreshHours?: number } = {}): string {
+  const calName = new Map<string, string>(CALENDARS.map((c) => [c.key, c.name]));
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AK Technik Center//DE", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${icsEscape(opts.name ?? "AK Technik")}`, "X-WR-TIMEZONE:Europe/Berlin"];
+  if (opts.refreshHours) lines.push(`REFRESH-INTERVAL;VALUE=DURATION:PT${opts.refreshHours}H`, `X-PUBLISHED-TTL:PT${opts.refreshHours}H`);
+  const stamp = icsDate(new Date().toISOString());
+  for (const e of events) {
+    lines.push("BEGIN:VEVENT", `UID:${e.id}@ak-technik-center`, `DTSTAMP:${stamp}`);
+    if (e.all_day) {
+      lines.push(`DTSTART;VALUE=DATE:${berlinDay(new Date(e.starts_at)).replace(/-/g, "")}`);
+      lines.push(`DTEND;VALUE=DATE:${addDays(berlinDay(new Date(new Date(e.ends_at).getTime() - 1)), 1).replace(/-/g, "")}`);
+    } else {
+      lines.push(`DTSTART:${icsDate(e.starts_at)}`, `DTEND:${icsDate(e.ends_at)}`);
+    }
+    lines.push(`SUMMARY:${icsEscape(e.title)}`, `CATEGORIES:${icsEscape(calName.get(e.calendar_key) ?? "")}`);
+    if (e.location) lines.push(`LOCATION:${icsEscape(e.location)}`);
+    if (e.description) lines.push(`DESCRIPTION:${icsEscape(e.description)}`);
+    if (e.cancelled) lines.push("STATUS:CANCELLED");
+    lines.push("END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
 }

@@ -15,6 +15,7 @@ import { can, requireUser } from "@/lib/auth";
 import { CLOSED_STATUS, ORDER_FLOW, ORDER_STATUS, TONE_CLASS, nextStatus, statusLabel } from "@/lib/orders";
 import { taskStatusLabel, taskStatusTone } from "@/lib/tasks";
 import { openChatFor } from "@/app/chat/actions";
+import { setEventPublic } from "@/app/kalender/actions";
 import { createClient } from "@/lib/supabase/server";
 import { fullName } from "@/lib/types";
 import {
@@ -110,6 +111,9 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
     .map((t) => ({ id: t.id, title: t.title, count: t.content?.checklist?.length ?? 0 }))
     .filter((t) => t.count > 0);
 
+  const { data: mainEvent } = can(user, "calendar.edit")
+    ? await supabase.from("events").select("id, is_public").eq("order_id", id).eq("kind", "auftrag").maybeSingle()
+    : { data: null };
   const { data: orderTplRows } = edit && !CLOSED_STATUS.includes(order.status) && can(user, "templates.use")
     ? await supabase.from("templates").select("id, title, content, type:template_types!inner(kind)")
         .eq("type.kind", "auftrag").eq("status", "freigegeben").is("archived_at", null).order("title").limit(100)
@@ -152,6 +156,13 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
           <PriorityChip priority={order.priority} />
           {edit && <Link href={`/auftraege/${order.id}/bearbeiten`} className="btn">Bearbeiten</Link>}
           <PrintButton label="PDF / Drucken" />
+          {mainEvent && order.status !== "abgebrochen" && (
+            <ActionForm action={setEventPublic} submitLabel={mainEvent.is_public ? "Nicht mehr öffentlich" : "Im öffentlichen Kalender zeigen"} pendingLabel="…" variant="secondary" className="form no-print">
+              <input type="hidden" name="event_id" value={mainEvent.id} />
+              <input type="hidden" name="public" value={mainEvent.is_public ? "0" : "1"} />
+              <input type="hidden" name="back" value={`/auftraege/${order.id}`} />
+            </ActionForm>
+          )}
           {can(user, "chat.use") && (edit || order.lead_id === user.id || (members ?? []).some((m) => m.user_id === user.id)) && (
             <ActionForm action={openChatFor} submitLabel="Auftragschat" pendingLabel="…" variant="secondary" className="form no-print">
               <input type="hidden" name="kind" value="auftrag" />

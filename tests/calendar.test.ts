@@ -51,7 +51,7 @@ describe("Aufträge und Export", () => {
     expect(statusLabel("laeuft")).toBe("Veranstaltung läuft");
   });
   it("iCal-Text wird maskiert", () => {
-    expect(icsEscape("Aula, Bühne; Zeile\n2")).toBe("Aula\\, Bühne\; Zeile\\n2");
+    expect(icsEscape("Aula, Bühne; Zeile\n2")).toBe("Aula\\, Bühne\\; Zeile\\n2");
   });
 });
 

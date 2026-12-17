@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { can, getCurrentUser } from "@/lib/auth";
-import { CALENDARS, icsDate, icsEscape, isCalendarKey } from "@/lib/calendar";
+import { CALENDARS, buildIcs, isCalendarKey } from "@/lib/calendar";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, berlinDay } from "@/lib/time";
 
 /** Kalender als .ics-Datei (Import in Outlook, Google, Apple Kalender). */
 export async function GET(request: NextRequest) {
@@ -23,25 +22,7 @@ export async function GET(request: NextRequest) {
     .limit(5000);
   if (error) return new NextResponse("Export fehlgeschlagen", { status: 500 });
 
-  const calName = new Map<string, string>(CALENDARS.map((c) => [c.key, c.name]));
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AK Technik Center//DE", "CALSCALE:GREGORIAN", "X-WR-CALNAME:AK Technik"];
-  const stamp = icsDate(new Date().toISOString());
-  for (const e of events ?? []) {
-    lines.push("BEGIN:VEVENT", `UID:${e.id}@ak-technik-center`, `DTSTAMP:${stamp}`);
-    if (e.all_day) {
-      lines.push(`DTSTART;VALUE=DATE:${berlinDay(new Date(e.starts_at)).replace(/-/g, "")}`);
-      lines.push(`DTEND;VALUE=DATE:${addDays(berlinDay(new Date(new Date(e.ends_at).getTime() - 1)), 1).replace(/-/g, "")}`);
-    } else {
-      lines.push(`DTSTART:${icsDate(e.starts_at)}`, `DTEND:${icsDate(e.ends_at)}`);
-    }
-    lines.push(`SUMMARY:${icsEscape(e.title)}`, `CATEGORIES:${icsEscape(calName.get(e.calendar_key) ?? "")}`);
-    if (e.location) lines.push(`LOCATION:${icsEscape(e.location)}`);
-    if (e.description) lines.push(`DESCRIPTION:${icsEscape(e.description)}`);
-    if (e.cancelled) lines.push("STATUS:CANCELLED");
-    lines.push("END:VEVENT");
-  }
-  lines.push("END:VCALENDAR");
-  return new NextResponse(lines.join("\r\n") + "\r\n", {
+  return new NextResponse(buildIcs(events ?? []), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `attachment; filename="ak-technik-kalender.ics"`,
