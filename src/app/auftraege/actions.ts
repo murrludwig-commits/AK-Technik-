@@ -179,3 +179,51 @@ export async function createOrderType(_p: ActionResult, form: FormData): Promise
   if (err) return fail(/duplicate|unique/i.test(err) ? "Diese Auftragsart gibt es schon." : err);
   return ok(`Auftragsart „${name}“ angelegt.`);
 }
+
+// ---------------- Packliste ----------------
+
+/** Einpacken oder Zurückbringen abhaken (bzw. zurücknehmen). */
+export async function packMark(_p: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = orderId(form);
+  if (!id.ok) return fail(id.error);
+  const res = checkUuid(text(form, "reservation_id"));
+  if (!res.ok) return fail(res.error);
+  const step = text(form, "step");
+  if (step !== "gepackt" && step !== "zurueck") return fail("Ungültiger Schritt.");
+  const err = await rpc("packlist_mark", { p_res: res.value, p_step: step, p_done: text(form, "done") === "1" }, `/auftraege/${id.value}`);
+  return err ? fail(err) : ok("");
+}
+
+/** Geräte einer Auftragsvorlage in die Packliste übernehmen. */
+export async function packFromTemplate(_p: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = orderId(form);
+  if (!id.ok) return fail(id.error);
+  const tpl = checkUuid(text(form, "template_id"));
+  if (!tpl.ok) return fail("Bitte eine Vorlage wählen.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("packlist_from_template", { p_order: id.value, p_template: tpl.value });
+  if (error) return fail(friendlyError(error.message));
+  revalidatePath(`/auftraege/${id.value}`);
+  revalidatePath("/kalender");
+  const r = data as { added: number; skipped: number; notes: string[] };
+  const parts = [`${r.added} ${r.added === 1 ? "Gerät" : "Geräte"} übernommen`];
+  if (r.skipped) parts.push(`${r.skipped} schon auf der Liste`);
+  if (r.notes.length) return fail(`${parts.join(", ")}. Nicht reserviert: ${r.notes.join("; ")}`);
+  return ok(`${parts.join(", ")}.`);
+}
+
+export interface PackScanResult { ok: boolean; text: string; step?: string; already?: boolean }
+
+/** Gescannten Code auf der Packliste abhaken (aus dem Scanner aufgerufen). */
+export async function packScan(order: string, code: string, step: string): Promise<PackScanResult> {
+  const id = checkUuid(order);
+  if (!id.ok) return { ok: false, text: "Ungültiger Auftrag." };
+  const clean = code.trim().slice(0, 64);
+  if (!/^[A-Za-z0-9-]+$/.test(clean)) return { ok: false, text: "Dieser Code gehört zu keinem Gerät." };
+  if (!["auto", "gepackt", "zurueck"].includes(step)) return { ok: false, text: "Ungültiger Schritt." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("packlist_scan", { p_order: id.value, p_code: clean, p_step: step });
+  if (error) return { ok: false, text: friendlyError(error.message) };
+  revalidatePath(`/auftraege/${id.value}`);
+  return data as PackScanResult;
+}

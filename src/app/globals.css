@@ -731,12 +731,85 @@ a.kpi:hover {
   overflow-wrap: anywhere;
 }
 @media print {
-  .labels {
+  .labels--standard {
     grid-template-columns: repeat(3, 1fr);
     gap: 4mm;
   }
-  .label {
+  .labels--standard .label {
     border: 1px dashed #999;
+  }
+}
+
+/* Dezente Etiketten: 38,1 × 21,2 mm, 5 × 13 auf A4 (z. B. Zweckform 3666) */
+.labels--dezent,
+.labels--nurqr {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.labels + .labels {
+  margin-top: 16px;
+}
+.labels--dezent .label,
+.labels--nurqr .label {
+  gap: 6px;
+  padding: 6px;
+  justify-content: center;
+}
+.labels--dezent .label__qr,
+.labels--nurqr .label__qr {
+  width: 64px;
+}
+.label__nr {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #5b6b8a;
+  font-variant-numeric: tabular-nums;
+}
+.label--empty {
+  visibility: hidden;
+}
+@page etiketten {
+  size: A4 portrait;
+  margin: 0;
+}
+@media print {
+  .labels--dezent,
+  .labels--nurqr {
+    page: etiketten;
+    display: grid;
+    grid-template-columns: repeat(5, 38.1mm);
+    grid-auto-rows: 21.2mm;
+    column-gap: 2.5mm;
+    row-gap: 0;
+    padding: 10.7mm 4.65mm 0;
+    width: 210mm;
+    box-sizing: border-box;
+  }
+  .labels--dezent .label,
+  .labels--nurqr .label {
+    width: 38.1mm;
+    height: 21.2mm;
+    padding: 1.5mm;
+    gap: 1.5mm;
+    border-radius: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .labels--dezent .label__qr,
+  .labels--nurqr .label__qr {
+    width: 17mm;
+  }
+  .labels--dezent + .labels--dezent,
+  .labels--nurqr + .labels--nurqr {
+    break-before: page;
+  }
+  .labels--dezent,
+  .labels--nurqr {
+    break-inside: avoid;
+    height: 296mm;
+  }
+  .label__nr {
+    font-size: 6.5pt;
   }
 }
 
@@ -2683,3 +2756,46 @@ a.kpi:hover {
 
 /* AK Info: Antwortknöpfe */
 .ai-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* ---------------- Packliste ---------------- */
+
+.print-only {
+  display: none;
+}
+@media print {
+  .print-only {
+    display: inline;
+  }
+}
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+}
+.segmented__opt {
+  position: relative;
+  padding: 8px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.segmented__opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.segmented__opt.is-active {
+  background: var(--accent);
+  color: #04101f;
+}
+.segmented__opt:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
