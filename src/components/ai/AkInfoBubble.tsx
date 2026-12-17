@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { releaseAiLock } from "@/app/ki/actions";
 import type { AiStatus } from "@/lib/ai/types";
@@ -13,15 +13,23 @@ const STORE = "akinfo-position";
  * Schwebende Sprechblase am rechten Rand.
  * Antippen öffnet den Chat; Finger/Maustaste gedrückt halten → verschieben (entlang des Rands).
  */
-export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManager: boolean }) {
+export function AkInfoBubble({ status, isManager, motion = "dezent" }: { status: AiStatus; isManager: boolean; motion?: "dezent" | "verspielt" }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [bottom, setBottom] = useState(112);
   const [dragging, setDragging] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const moved = useRef(false);
   const startY = useRef(0);
   const startBottom = useRef(112);
+
+  // Animationsstil für AK Info (auch für die Vollbild-Seite): Schüler verspielt, sonst dezent.
+  useEffect(() => {
+    document.documentElement.dataset.aiMotion = motion;
+  }, [motion]);
+  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
 
   useEffect(() => {
     const saved = Number(localStorage.getItem(STORE));
@@ -30,16 +38,6 @@ export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManage
     if (Number.isFinite(saved) && saved > 0) setBottom(saved);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      void releaseAiLock();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   function clamp(v: number) {
     return Math.min(Math.max(v, 90), window.innerHeight - 80);
@@ -79,11 +77,28 @@ export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManage
     if (!moved.current) toggle();
   }
 
+  /** Schließen mit kurzer Ausblend-Animation (ohne Animation sofort). */
+  const close = useCallback(() => {
+    void releaseAiLock();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { setOpen(false); return; }
+    setClosing(true);
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => { setOpen(false); setClosing(false); }, motion === "verspielt" ? 220 : 160);
+  }, [motion]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
   function toggle() {
-    setOpen((o) => {
-      if (o) void releaseAiLock();
-      return !o;
-    });
+    if (open) close();
+    else setOpen(true);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
@@ -120,6 +135,7 @@ export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManage
         onKeyDown={onKeyDown}
         onContextMenu={(e) => e.preventDefault()}
       >
+        <span className="ak-bubble__halo" aria-hidden="true" />
         <svg viewBox="0 0 56 52" width="56" height="52" aria-hidden="true">
           <defs>
             <linearGradient id="akb" x1="0" y1="0" x2="1" y2="1">
@@ -129,14 +145,14 @@ export function AkInfoBubble({ status, isManager }: { status: AiStatus; isManage
             </linearGradient>
           </defs>
           <path d="M14 2h28a12 12 0 0 1 12 12v14a12 12 0 0 1-12 12H26l-10 9v-9h-2A12 12 0 0 1 2 28V14A12 12 0 0 1 14 2z" fill="url(#akb)" />
-          <path d="M28 11l2.2 5.8L36 19l-5.8 2.2L28 27l-2.2-5.8L20 19l5.8-2.2z" fill="#04212f" />
+          <path className="ak-bubble__star" d="M28 11l2.2 5.8L36 19l-5.8 2.2L28 27l-2.2-5.8L20 19l5.8-2.2z" fill="#04212f" />
           <circle cx="38" cy="27" r="2.2" fill="#04212f" />
         </svg>
       </button>
       )}
 
       {open && (
-        <div className="ak-panel" id="ak-info-panel" role="dialog" aria-modal="false" aria-label={status.name}>
+        <div className={`ak-panel${closing ? " is-closing" : ""}`} id="ak-info-panel" role="dialog" aria-modal="false" aria-label={status.name}>
           <div className="ak-panel__head">
             <span className="ak-panel__orb" aria-hidden="true" />
             <strong style={{ fontFamily: "var(--font-display)", fontSize: 18 }}>{status.name}</strong>

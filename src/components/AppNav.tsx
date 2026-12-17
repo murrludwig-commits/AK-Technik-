@@ -29,7 +29,7 @@ export async function AppNav() {
       <BottomNav permissions={[...user.permissions]} isOwner={user.isOwner} badges={{ chat: count ?? 0 }} />
       {pinState?.enabled && <LockScreen minutes={pinState.minutes} />}
       {can(user, "chat.use") && <IncomingCall me={user.id} supabaseUrl={requireSupabaseConfig().url} supabaseKey={requireSupabaseConfig().publishableKey} />}
-      {ai && ai.allowed && (ai.enabled || can(user, "ai.manage")) && <AkInfoBubble status={ai} isManager={can(user, "ai.manage")} />}
+      {ai && ai.allowed && (ai.enabled || can(user, "ai.manage")) && <AkInfoBubble status={ai} isManager={can(user, "ai.manage")} motion={user.profile.person_type === "schueler" ? "verspielt" : "dezent"} />}
     </>
   );
 }
