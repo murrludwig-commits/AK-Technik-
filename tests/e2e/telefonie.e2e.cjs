@@ -14,7 +14,7 @@ const CHAT = process.env.CHAT_ID;
     await page.goto(`${BASE}/anmelden`);
     await page.getByLabel("E-Mail-Adresse").fill(email);
     await page.getByLabel("Passwort").fill("Telefontest-2026!");
-    await page.getByRole("button", { name: "Anmelden" }).click();
+    await page.getByRole("button", { name: "Anmelden", exact: true }).click();
     await page.waitForURL((u) => u.pathname === "/", { timeout: 20000 });
     return page;
   };

@@ -21,7 +21,7 @@ async function login(p) {
   await p.goto(`${BASE}/anmelden`);
   await p.getByLabel("E-Mail-Adresse").fill("e2e-2fa@test.invalid");
   await p.getByLabel("Passwort").fill("Testpasswort123");
-  await p.getByRole("button", { name: "Anmelden" }).click();
+  await p.getByRole("button", { name: "Anmelden", exact: true }).click();
 }
 
 (async () => {

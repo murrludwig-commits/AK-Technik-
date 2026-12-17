@@ -12,7 +12,7 @@ const EMAIL = process.env.VORAB_EMAIL ?? "e2e-vorab@test.invalid";
   check("Link „Konto aktivieren“ auf der Anmeldeseite", await page.getByRole("link", { name: "Konto aktivieren" }).isVisible());
   await page.getByLabel("E-Mail-Adresse").fill(EMAIL);
   await page.getByLabel("Passwort").fill("irgendwas12345");
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await page.getByText("noch kein Passwort festgelegt").waitFor({ timeout: 15000 });
   check("Anmeldeversuch ohne Passwort zeigt Hinweis", true);
   await page.goto(`${BASE}/aktivieren`);

@@ -3290,3 +3290,38 @@ a.kpi:hover {
     height: 26px;
   }
 }
+
+/* Untere Leiste: abgerundeter, gut sichtbarer Hintergrund mit feinem Cyan-Rand */
+.tabbar__inner {
+  border-radius: 22px;
+  background: linear-gradient(rgb(186 246 253 / 0.96), rgb(125 236 250 / 0.94));
+  border: 1px solid rgb(207 250 254 / 0.9);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(34 211 238 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+@media print {
+  .tabbar__inner {
+    display: none;
+  }
+}
+/* Markierung der aktiven Seite passend zur Leiste: abgerundet und gut sichtbar */
+.tabbar__pill::before {
+  border-radius: 16px;
+  background: rgb(8 51 68 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(8 51 68 / 0.22);
+}
+/* Symbole dunkel auf hellem Cyan */
+.tabbar__item,
+.tabbar__item:hover {
+  color: rgb(15 40 70 / 0.78);
+}
+.tabbar__item[aria-current="page"],
+.tabbar__item[data-active],
+.tabbar__item[aria-expanded="true"],
+.tabbar__item.is-held .tabbar__icon {
+  color: #062436;
+}
+.tabbar__item:focus-visible {
+  outline-color: #062436;
+}

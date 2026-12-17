@@ -13,7 +13,7 @@ const results = [];
   await page.goto(`${BASE}/anmelden`);
   await page.getByLabel("E-Mail-Adresse").fill("e2e-cache@test.invalid");
   await page.getByLabel("Passwort").fill("CacheTest-2026!");
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await page.waitForURL((u) => u.pathname === "/", { timeout: 20000 });
   const nav = (href) => page.locator(`nav a[href="${href}"]`).first();
   const go = async (href) => { await nav(href).click(); await page.waitForURL((u) => u.pathname === href, { timeout: 15000, waitUntil: "commit" }); await page.waitForTimeout(1200); };
