@@ -32,11 +32,11 @@ describe("Modul-Register", () => {
   });
 
   it("zeigt Benutzern ohne Rechte Dashboard, Ausweis und Profil", () => {
-    expect(navigationModules(nobody).map((m) => m.id)).toEqual(["dashboard", "erinnerungen", "ausweise", "profil"]);
+    expect(navigationModules(nobody).map((m) => m.id)).toEqual(["dashboard", "erinnerungen", "ausweise", "profil", "stunden"]);
   });
 
   it("zeigt mit allen Rechten Dashboard, Inventar, Benutzer, System und Profil", () => {
-    expect(navigationModules(everyone).map((m) => m.id)).toEqual(["dashboard", "chat", "inventar", "auftraege", "kalender", "aufgaben", "erinnerungen", "dateien", "vorlagen", "statistik", "ausweise", "benutzer", "freischaltungen", "system", "profil", "telefonie"]);
+    expect(navigationModules(everyone).map((m) => m.id)).toEqual(["dashboard", "chat", "inventar", "auftraege", "kalender", "aufgaben", "erinnerungen", "dateien", "vorlagen", "statistik", "ausweise", "benutzer", "freischaltungen", "system", "profil", "telefonie", "stunden"]);
   });
 
   it("prüft das benötigte Recht eines Moduls", () => {
