@@ -18,7 +18,7 @@ function tomorrow(h) {
   await page.goto(`${BASE}/anmelden`);
   await page.getByLabel("E-Mail-Adresse").fill("e2e-gt-admin@test.invalid");
   await page.getByLabel("Passwort").fill("Gesamttest-2026!");
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/anmelden"), { timeout: 20000 });
 
   for (const path of PAGES) {

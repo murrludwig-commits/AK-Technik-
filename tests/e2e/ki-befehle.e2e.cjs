@@ -11,7 +11,7 @@ const results = [];
   await page.goto(`${BASE}/anmelden`);
   await page.getByLabel("E-Mail-Adresse").fill("e2e-ki@test.invalid");
   await page.getByLabel("Passwort").fill("KiTest-2026!xy");
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await page.waitForURL((u) => u.pathname === "/", { timeout: 20000 });
   await page.getByRole("button", { name: /öffnen/ }).first().click();
   const panel = page.locator(".ak-panel");

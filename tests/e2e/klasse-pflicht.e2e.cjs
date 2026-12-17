@@ -10,7 +10,7 @@ const BASE = process.env.BASE ?? "http://localhost:3123";
   await page.goto(`${BASE}/anmelden`);
   await page.getByLabel("E-Mail-Adresse").fill("e2e-klasse@test.invalid");
   await page.getByLabel("Passwort").fill("Klassentest-2026!");
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await page.waitForURL(/\/profil\/klasse/, { timeout: 20000 });
   check("Nach der Anmeldung kommt die Klassen-Abfrage", true);
   await page.goto(`${BASE}/inventar`);

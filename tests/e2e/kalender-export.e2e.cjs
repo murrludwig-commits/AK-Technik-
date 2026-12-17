@@ -14,7 +14,7 @@ const results = [];
   await page.goto(`${BASE}/anmelden`);
   await page.getByLabel("E-Mail-Adresse").fill("e2e-kal@test.invalid");
   await page.getByLabel("Passwort").fill("KalTest-2026!");
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await page.waitForURL((u) => u.pathname === "/", { timeout: 20000 });
 
   // Export-Seite über den Kalender öffnen

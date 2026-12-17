@@ -10,7 +10,7 @@ const BASE = process.env.BASE ?? "http://localhost:3123";
   await page.goto(`${BASE}/anmelden`);
   await page.getByLabel("E-Mail-Adresse").fill("e2e-admin@test.invalid");
   await page.getByLabel("Passwort").fill("Admintest-2026!");
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await page.waitForURL((u) => u.pathname === "/", { timeout: 20000 });
   await page.getByRole("button", { name: "Mehr" }).click();
   const link = page.getByRole("dialog", { name: "Alle Bereiche" }).getByRole("link", { name: "Freischaltungen" });

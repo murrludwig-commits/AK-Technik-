@@ -10,7 +10,7 @@ const results = [];
   await page.goto(`${BASE}/anmelden`);
   await page.getByLabel("E-Mail-Adresse").fill("e2e-kl@test.invalid");
   await page.getByLabel("Passwort").fill("KlTest-2026!");
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await page.waitForURL((u) => u.pathname === "/", { timeout: 20000 });
   await page.goto(`${BASE}/profil`);
   await page.getByRole("link", { name: "Klasse ändern" }).click();
