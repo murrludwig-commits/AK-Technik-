@@ -19,7 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fullName } from "@/lib/types";
 import {
   addChecklistItem, addMember, duplicateOrder, releaseItem, removeChecklistItem, removeMember,
-  reserveItem, saveReport, setStatus, toggleChecklistItem,
+  packFromTemplate, packMark, reserveItem, saveReport, setStatus, toggleChecklistItem,
 } from "../actions";
 import { checklistFromTemplate, templateFromOrder } from "@/app/vorlagen/actions";
 
@@ -49,6 +49,8 @@ const HISTORY: Record<string, (d: Record<string, unknown>) => string> = {
   member_removed: () => "Teammitglied entfernt",
   item_reserved: (d) => `Gerät reserviert: ${d.geraet}${Number(d.menge) > 1 ? ` (${d.menge})` : ""}`,
   item_released: (d) => `Reservierung aufgehoben: ${d.geraet}`,
+  packliste: (d) => `Packliste: ${d.geraet} ${d.schritt === "gepackt" ? "eingepackt" : "zurückgebracht"}${d.erledigt ? "" : " zurückgenommen"}`,
+  packliste_fehlt: (d) => `Nach Abschluss fehlen ${d.anzahl} Gerät(e): ${d.geraete}`,
   checklist_added: (d) => `Checkliste: „${d.punkt}“ hinzugefügt`,
   checklist_done: (d) => `Checkliste: „${d.punkt}“ erledigt`,
   checklist_reopened: (d) => `Checkliste: „${d.punkt}“ wieder offen`,
@@ -91,7 +93,7 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
   const [{ data: members }, { data: checklist }, { data: reservations }, { data: history }, { data: conflicts }, { data: memberChoices }, { data: items }] = await Promise.all([
     supabase.from("order_members").select("user_id, task, hours").eq("order_id", id),
     supabase.from("order_checklist").select("*").eq("order_id", id).order("sort"),
-    supabase.from("reservations").select("id, quantity, item:items(id, name, inventory_number, condition)").eq("order_id", id).is("cancelled_at", null),
+    supabase.from("reservations").select("id, quantity, packed_at, packed_by, returned_at, returned_by, item:items(id, name, inventory_number, condition)").eq("order_id", id).is("cancelled_at", null),
     supabase.from("order_history").select("*").eq("order_id", id).order("occurred_at", { ascending: false }).limit(60),
     supabase.rpc("order_conflicts", { p_order: id }),
     supabase.rpc("active_members"),
@@ -108,7 +110,18 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
     .map((t) => ({ id: t.id, title: t.title, count: t.content?.checklist?.length ?? 0 }))
     .filter((t) => t.count > 0);
 
-  const ids = [...new Set([order.lead_id, ...(members ?? []).map((m) => m.user_id), ...(history ?? []).map((h) => h.actor_id), ...(checklist ?? []).map((c) => c.done_by)].filter(Boolean))] as string[];
+  const { data: orderTplRows } = edit && !CLOSED_STATUS.includes(order.status) && can(user, "templates.use")
+    ? await supabase.from("templates").select("id, title, content, type:template_types!inner(kind)")
+        .eq("type.kind", "auftrag").eq("status", "freigegeben").is("archived_at", null).order("title").limit(100)
+    : { data: [] };
+  const packTemplates = ((orderTplRows ?? []) as unknown as { id: string; title: string; content: { items?: unknown[] } }[])
+    .map((t) => ({ id: t.id, title: t.title, count: t.content?.items?.length ?? 0 }))
+    .filter((t) => t.count > 0);
+  const resList = (reservations ?? []) as unknown as { id: string; quantity: number; packed_at: string | null; packed_by: string | null; returned_at: string | null; returned_by: string | null; item: { id: string; name: string; inventory_number: string; condition: string } }[];
+  const packedCount = resList.filter((r) => r.packed_at).length;
+  const returnedCount = resList.filter((r) => r.returned_at).length;
+
+  const ids = [...new Set([order.lead_id, ...resList.flatMap((r) => [r.packed_by, r.returned_by]), ...(members ?? []).map((m) => m.user_id), ...(history ?? []).map((h) => h.actor_id), ...(checklist ?? []).map((c) => c.done_by)].filter(Boolean))] as string[];
   const choiceName = new Map(((memberChoices ?? []) as { id: string; name: string }[]).map((m) => [m.id, m.name]));
   const { data: people } = ids.length && can(user, "users.view") ? await supabase.from("profiles").select("id, first_name, last_name, email").in("id", ids) : { data: [] };
   const nameOf = (uid: string | null) => {
@@ -264,20 +277,61 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
 
       <div className="grid">
         <section className="card" aria-labelledby="h-geraete">
-          <h2 id="h-geraete" className="card__title">Reservierte Geräte</h2>
-          {(reservations ?? []).length === 0 && <p className="muted" style={{ margin: 0 }}>Noch keine Geräte reserviert.</p>}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <h2 id="h-geraete" className="card__title" style={{ margin: 0 }}>Packliste {resList.length > 0 && <span className="muted" style={{ fontSize: 14, fontWeight: 400 }}>({packedCount}/{resList.length} eingepackt · {returnedCount} zurück)</span>}</h2>
+            <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {canTick && order.status !== "abgebrochen" && resList.length > 0 && (
+                <Link className="btn no-print" href={`/auftraege/${order.id}/packliste`}>Per Scan abhaken</Link>
+              )}
+              {can(user, "inventory.view") && resList.length > 0 && (
+                <Link className="btn no-print" href={`/inventar/etiketten?ids=${resList.map((r) => r.item.id).join(",")}`}>Etiketten</Link>
+              )}
+            </span>
+          </div>
+          {resList.length > 0 && (
+            <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={resList.length * 2} aria-valuenow={packedCount + returnedCount} aria-label="Packliste erledigt">
+              <div style={{ width: `${Math.round(((packedCount + returnedCount) / (resList.length * 2)) * 100)}%` }} />
+            </div>
+          )}
+          {resList.length === 0 && <p className="muted" style={{ margin: 0 }}>Noch keine Geräte reserviert.</p>}
           <ul className="list">
-            {(reservations ?? []).map((r) => {
-              const item = r.item as unknown as { id: string; name: string; inventory_number: string; condition: string };
+            {resList.map((r) => {
+              const item = r.item;
               return (
                 <li key={r.id} className="list__row" style={{ flexWrap: "wrap" }}>
-                  <span style={{ display: "flex", flexDirection: "column" }}>
+                  <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
                     {can(user, "inventory.view") ? <Link href={`/inventar/${item.id}`}>{item.name}</Link> : <strong>{item.name}</strong>}
-                    <span className="muted" style={{ fontSize: 12 }}>{item.inventory_number}{r.quantity > 1 ? ` · ${r.quantity} Stück` : ""}</span>
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      {item.inventory_number}{r.quantity > 1 ? ` · ${r.quantity} Stück` : ""}
+                      {r.packed_at ? ` · eingepackt von ${nameOf(r.packed_by)}` : ""}
+                      {r.returned_at ? ` · zurück von ${nameOf(r.returned_by)}` : ""}
+                    </span>
                   </span>
-                  <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                     <ConditionBadge condition={item.condition} />
-                    {edit && !closed && (
+                    {canTick && order.status !== "abgebrochen" ? (
+                      <>
+                        {!r.returned_at && (
+                          <ActionForm action={packMark} submitLabel={r.packed_at ? "✓ Eingepackt" : "Einpacken"} pendingLabel="…" variant={r.packed_at ? "secondary" : "primary"} className="form no-print">
+                            <input type="hidden" name="order_id" value={order.id} />
+                            <input type="hidden" name="reservation_id" value={r.id} />
+                            <input type="hidden" name="step" value="gepackt" />
+                            <input type="hidden" name="done" value={r.packed_at ? "0" : "1"} />
+                          </ActionForm>
+                        )}
+                        {r.packed_at && (
+                          <ActionForm action={packMark} submitLabel={r.returned_at ? "✓ Zurück" : "Zurück"} pendingLabel="…" variant={r.returned_at ? "secondary" : "primary"} className="form no-print">
+                            <input type="hidden" name="order_id" value={order.id} />
+                            <input type="hidden" name="reservation_id" value={r.id} />
+                            <input type="hidden" name="step" value="zurueck" />
+                            <input type="hidden" name="done" value={r.returned_at ? "0" : "1"} />
+                          </ActionForm>
+                        )}
+                      </>
+                    ) : (
+                      <span className="print-only">☐ eingepackt ☐ zurück</span>
+                    )}
+                    {edit && !closed && !r.packed_at && (
                       <ActionForm action={releaseItem} submitLabel="Freigeben" pendingLabel="…" variant="danger" className="form no-print">
                         <input type="hidden" name="order_id" value={order.id} />
                         <input type="hidden" name="reservation_id" value={r.id} />
@@ -288,6 +342,18 @@ async function Order({ params, searchParams }: { params: Promise<{ id: string }>
               );
             })}
           </ul>
+          {closed && packedCount > returnedCount && (
+            <p className="notice notice--warn" style={{ margin: 0 }}>{packedCount - returnedCount} eingepackte(s) Gerät(e) noch nicht zurück.</p>
+          )}
+          {packTemplates.length > 0 && (
+            <ActionForm action={packFromTemplate} submitLabel="Geräte aus Vorlage übernehmen" variant="secondary" className="form no-print">
+              <input type="hidden" name="order_id" value={order.id} />
+              <SelectField label="Auftragsvorlage" name="template_id" defaultValue="" required>
+                <option value="" disabled>Bitte wählen</option>
+                {packTemplates.map((t) => <option key={t.id} value={t.id}>{t.title} ({t.count} {t.count === 1 ? "Gerät" : "Geräte"})</option>)}
+              </SelectField>
+            </ActionForm>
+          )}
           {edit && !closed && (items ?? []).length > 0 && (
             <ActionForm action={reserveItem} submitLabel="Gerät reservieren" variant="secondary" className="form no-print">
               <input type="hidden" name="order_id" value={order.id} />
