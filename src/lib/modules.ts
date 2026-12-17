@@ -24,7 +24,8 @@ export type ModuleId =
   | "freischaltungen"
   | "profil"
   | "telefonie"
-  | "erinnerungen";
+  | "erinnerungen"
+  | "stunden";
 
 export type IconName =
   | "bell"
@@ -44,6 +45,7 @@ export type IconName =
   | "phone"
   | "users"
   | "mail"
+  | "clock"
   | "user";
 
 export interface AppModule {
@@ -82,6 +84,7 @@ export const MODULES: readonly AppModule[] = [
   { id: "profil", label: "Profil", description: "Eigene Daten, Passwort, Abmelden", href: "/profil", icon: "user", phase: 1, available: true, primary: true },
   { id: "ki", label: "AK Info", description: "KI-Assistent (Sprechblase rechts unten)", href: "/ki", icon: "ai", phase: 8, available: true, primary: false, permission: "ai.use" },
   { id: "telefonie", label: "Anrufe", description: "Einzel-, Gruppen- und Videoanrufe, Verlauf und Erreichbarkeit", href: "/anrufe", icon: "phone", phase: 11, available: true, primary: true, permission: "chat.use" },
+  { id: "stunden", label: "Stunden", description: "Anwesenheit, Stunden und Rangliste", href: "/stunden", icon: "clock", phase: 12, available: true, primary: true },
 ] as const;
 
 /** Darf ein Benutzer mit diesen Rechten das Modul sehen? */
