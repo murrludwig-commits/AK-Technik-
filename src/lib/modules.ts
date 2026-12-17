@@ -26,7 +26,8 @@ export type ModuleId =
   | "telefonie"
   | "erinnerungen"
   | "stunden"
-  | "galerie";
+  | "galerie"
+  | "umfragen";
 
 export type IconName =
   | "bell"
@@ -48,6 +49,7 @@ export type IconName =
   | "mail"
   | "clock"
   | "image"
+  | "poll"
   | "user";
 
 export interface AppModule {
@@ -86,6 +88,7 @@ export const MODULES: readonly AppModule[] = [
   { id: "profil", label: "Profil", description: "Eigene Daten, Passwort, Abmelden", href: "/profil", icon: "user", phase: 1, available: true, primary: true },
   { id: "ki", label: "AK Info", description: "KI-Assistent (Sprechblase rechts unten)", href: "/ki", icon: "ai", phase: 8, available: true, primary: false, permission: "ai.use" },
   { id: "telefonie", label: "Anrufe", description: "Einzel-, Gruppen- und Videoanrufe, Verlauf und Erreichbarkeit", href: "/anrufe", icon: "phone", phase: 11, available: true, primary: true, permission: "chat.use" },
+  { id: "umfragen", label: "Umfragen", description: "Abstimmungen und Terminfindung", href: "/umfragen", icon: "poll", phase: 12, available: true, primary: true },
   { id: "galerie", label: "Galerie", description: "Fotos hochladen, ansehen und öffentlich freigeben", href: "/galerie", icon: "image", phase: 12, available: true, primary: true },
   { id: "stunden", label: "Stunden", description: "Anwesenheit, Stunden und Rangliste", href: "/stunden", icon: "clock", phase: 12, available: true, primary: true },
 ] as const;
