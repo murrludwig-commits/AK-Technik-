@@ -104,6 +104,13 @@ const PATHS: Record<IconName | "bolt" | "check" | "alert" | "x" | "more" | "cloc
     </>
   ),
   x: <path d="M18 6 6 18M6 6l12 12" />,
+  image: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="9" cy="10" r="1.8" />
+      <path d="m21 16-5-5-8 8" />
+    </>
+  ),
   clock: (
     <>
       <circle cx="12" cy="12" r="9" />
