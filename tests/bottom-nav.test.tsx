@@ -34,7 +34,7 @@ describe("Untere Leiste", () => {
     expect(screen.getByRole("link", { name: "Benutzer" })).toHaveAttribute("aria-current", "page");
     fireEvent.click(screen.getByRole("button", { name: "Mehr" }));
     const sheet = screen.getByRole("dialog", { name: "Alle Bereiche" });
-    expect(Array.from(sheet.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Profil", "Galerie", "Stunden"]);
+    expect(Array.from(sheet.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Profil", "Umfragen", "Galerie", "Stunden"]);
     // Während das Blatt offen ist, steht die Markierung bei „Mehr“
     expect(screen.getByRole("button", { name: "Schließen" })).toHaveAttribute("aria-expanded", "true");
   });
@@ -43,7 +43,7 @@ describe("Untere Leiste", () => {
     render(<BottomNav permissions={[]} isOwner />);
     fireEvent.click(screen.getByRole("button", { name: "Mehr" }));
     const sheet = screen.getByRole("dialog", { name: "Alle Bereiche" });
-    expect(Array.from(sheet.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Aufträge", "Kalender", "Aufgaben", "Erinnerungen", "Dateien", "Vorlagen", "Statistiken", "Benutzer", "Freischaltungen", "System", "Profil", "Anrufe", "Galerie", "Stunden"]);
+    expect(Array.from(sheet.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Aufträge", "Kalender", "Aufgaben", "Erinnerungen", "Dateien", "Vorlagen", "Statistiken", "Benutzer", "Freischaltungen", "System", "Profil", "Anrufe", "Umfragen", "Galerie", "Stunden"]);
   });
 
   it("speichert eine eigene Auswahl", () => {

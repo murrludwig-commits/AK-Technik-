@@ -3027,3 +3027,60 @@ a.kpi:hover {
 .gallery-card:not(:has(.gallery-card__actions)) {
   padding-bottom: 10px;
 }
+
+/* ---------------- Umfragen ---------------- */
+
+.poll-options {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.poll-options legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.poll-options__row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.poll-options__row input {
+  flex: 1 1 180px;
+  min-height: 44px;
+}
+.poll-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.poll-choice {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.poll-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.poll-results li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.poll-results__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.poll-results li.is-best .poll-results__head span {
+  color: var(--accent);
+  font-weight: 600;
+}

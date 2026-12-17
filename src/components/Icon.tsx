@@ -104,6 +104,13 @@ const PATHS: Record<IconName | "bolt" | "check" | "alert" | "x" | "more" | "cloc
     </>
   ),
   x: <path d="M18 6 6 18M6 6l12 12" />,
+  poll: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M7 9h6M7 13h10M7 17h4" />
+      <path d="m15 8 1.2 1.2L19 6.5" />
+    </>
+  ),
   image: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="2" />
