@@ -8,7 +8,7 @@ import { checkClassLevel, friendlyError, text } from "@/lib/validation";
 
 export async function saveMyClass(_p: ActionResult, form: FormData): Promise<ActionResult> {
   const type = text(form, "person_type");
-  if (type !== "schueler" && type !== "lehrer") return fail("Bitte Schüler/in oder Lehrer/in wählen.");
+  if (type !== "schueler" && type !== "lehrer") return fail("Bitte Schüler/in wählen.");
   const level = checkClassLevel(text(form, "class_level"));
   if (!level.ok) return fail(level.error);
   if (type === "schueler" && level.value === null) return fail("Bitte deine Klassenstufe eintragen.");

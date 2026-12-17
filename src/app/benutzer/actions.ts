@@ -46,6 +46,17 @@ export async function updateMember(_p: ActionResult, form: FormData): Promise<Ac
   return ok("Gespeichert.");
 }
 
+export async function setPersonType(_p: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = userId(form);
+  if (!id.ok) return fail(id.error);
+  const type = text(form, "person_type");
+  if (type !== "schueler" && type !== "lehrer") return fail("Bitte Schüler/in oder Lehrer/in wählen.");
+  const err = await rpc("admin_set_person_type", { p_user: id.value, p_type: type });
+  if (err) return fail(err);
+  revalidatePath(`/benutzer/${id.value}`);
+  return ok(type === "lehrer" ? "Gespeichert: Lehrer/in." : "Gespeichert: Schüler/in.");
+}
+
 export async function setRole(_p: ActionResult, form: FormData): Promise<ActionResult> {
   const id = userId(form);
   if (!id.ok) return fail(id.error);

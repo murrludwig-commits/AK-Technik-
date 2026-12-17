@@ -28,7 +28,12 @@ async function ClassPrompt() {
         Mitgliedschaft endet (31. Juli nach Klasse 9). Später kannst du sie im Profil ändern – aber nicht niedriger setzen.
         {user.isOwner && " Als Owner wirst du nie automatisch entfernt – die Klasse ist bei dir nur eine Info."}
       </p>
-      <ClassForm action={saveMyClass} />
+      {!user.isOwner && (
+        <p className="notice notice--info" style={{ margin: 0 }}>
+          Du bist Lehrer/in? Dann schaltet dich die AK-Leitung frei – melde dich bitte bei ihr.
+        </p>
+      )}
+      <ClassForm action={saveMyClass} allowTeacher={user.isOwner} />
     </AuthCard>
   );
 }
