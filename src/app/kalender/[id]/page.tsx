@@ -10,7 +10,7 @@ import { can, requireUser } from "@/lib/auth";
 import { CALENDARS, kindLabel } from "@/lib/calendar";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, berlinDay } from "@/lib/time";
-import { deleteEvent, respondEvent } from "../actions";
+import { deleteEvent, respondEvent, setEventPublic } from "../actions";
 
 export const metadata: Metadata = { title: "Termin" };
 
@@ -61,10 +61,15 @@ async function EventDetail({ params, searchParams }: { params: Promise<{ id: str
         <div>
           <p className="eyebrow" style={{ margin: 0 }}><Link href="/kalender">Kalender</Link> / {cal?.name}</p>
           <h1 className="page-title">{event.title}</h1>
+          {event.is_public && <span className="chip chip--ok" style={{ marginTop: 6, display: "inline-block" }}>Öffentlich im Kalender</span>}
         </div>
         {can(user, "calendar.edit") && (
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href={`/kalender/${event.id}/bearbeiten`} className="btn">Bearbeiten</Link>
+            <ActionForm action={setEventPublic} submitLabel={event.is_public ? "Nicht mehr öffentlich" : "Öffentlich zeigen"} variant="secondary">
+              <input type="hidden" name="event_id" value={event.id} />
+              <input type="hidden" name="public" value={event.is_public ? "0" : "1"} />
+            </ActionForm>
             <ActionForm action={deleteEvent} submitLabel="Löschen" variant="danger">
               <input type="hidden" name="event_id" value={event.id} />
             </ActionForm>

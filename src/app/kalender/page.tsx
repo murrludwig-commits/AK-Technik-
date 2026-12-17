@@ -91,7 +91,8 @@ async function Calendar({ searchParams }: { searchParams: Search }) {
           <h1 className="page-title">{title}</h1>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <a className="btn" href={`/kalender/ical?kal=${active.join(",")}`}>Exportieren (iCal)</a>
+          <Link className="btn" href={`/kalender/export?datum=${day}&kal=${active.join(",")}`}>Exportieren</Link>
+          <Link className="btn" href="/kalender/abo">Abo fürs Handy</Link>
           {can(user, "calendar.edit") && <Link href={`/kalender/neu?datum=${day}`} className="btn btn--primary">+ Termin</Link>}
           {can(user, "orders.create") && <Link href="/auftraege/neu" className="btn">+ Auftrag</Link>}
         </div>
