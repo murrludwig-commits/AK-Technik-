@@ -238,7 +238,7 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
             {m.role === "note" ? <span>{m.text}</span> : <Rich text={m.text} />}
             {m.choices && m.choices.length > 0 && i === messages.length - 1 && !pending && (
               <div className="ai-choices" role="group" aria-label="Antwort auswählen">
-                {m.choices.map((c) => <button key={c} type="button" className="ai-suggestion" onClick={() => send(c)} disabled={blocked}>{c}</button>)}
+                {m.choices.map((c, k) => <button key={c} type="button" className="ai-suggestion" style={{ ["--i" as string]: k }} onClick={() => send(c)} disabled={blocked}>{c}</button>)}
               </div>
             )}
           </div>
@@ -257,7 +257,12 @@ export function AkInfoChat({ initialStatus, name, compact = false, isManager = f
             )}
           </div>
         ))}
-        {pending && <div className="ai-msg ai-msg--assistant ai-typing" aria-label={`${name} denkt nach`}><span /><span /><span /></div>}
+        {pending && (
+          <div className="ai-msg ai-msg--assistant ai-typing" role="status" aria-label={`${name} denkt nach`}>
+            <span className="ai-typing__dot" /><span className="ai-typing__dot" /><span className="ai-typing__dot" />
+            <span className="ai-typing__text">{name} denkt nach</span>
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 
