@@ -47,6 +47,7 @@ async function Room({ params }: { params: Promise<{ id: string }> }) {
   const addable = ((everyone ?? []) as { id: string; name: string }[]).filter((p) => !people.some((m) => m.id === p.id));
   const { data: order } = conv.kind === "auftrag" ? await supabase.from("conversations").select("order_id").eq("id", id).maybeSingle() : { data: null };
 
+  const { data: ownerInvisible } = user.isOwner ? await supabase.rpc("owner_invisible") : { data: false };
   return (
     <>
       <header className="page-header chat-header">
@@ -101,7 +102,7 @@ async function Room({ params }: { params: Promise<{ id: string }> }) {
           </details>
         </div>
       </header>
-      {user.isOwner && conv.kind !== "einzel" && conv.kind !== "gruppe" && (
+      {user.isOwner && ownerInvisible && conv.kind !== "einzel" && conv.kind !== "gruppe" && (
         <p className="notice notice--info" style={{ margin: 0 }}>
           Unsichtbar-Modus: Deine Nachrichten in diesem Chat sehen nur Administratoren und Personen, die du mit @Vorname Nachname erwähnst.
         </p>

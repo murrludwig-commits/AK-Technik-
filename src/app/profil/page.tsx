@@ -56,7 +56,7 @@ async function ProfileContent() {
             <div><dt>Mitglied seit</dt><dd>{dateFmt.format(new Date(p.entry_date))}</dd></div>
             <div>
               <dt>Austritt</dt>
-              <dd>{user.isOwner ? "dauerhaft (Owner)" : p.graduation_year ? `31. Juli ${p.graduation_year}` : "–"}</dd>
+              <dd>{user.isOwner ? (p.graduation_year ? `bleibt als Owner – ab 1. August ${p.graduation_year} unsichtbar` : "dauerhaft (Owner)") : p.graduation_year ? `31. Juli ${p.graduation_year}` : "–"}</dd>
             </div>
           </dl>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>
