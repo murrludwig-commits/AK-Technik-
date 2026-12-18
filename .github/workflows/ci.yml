@@ -19,3 +19,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  plan:
+    name: AK Technik Plan – Typen, Tests, Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plan/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

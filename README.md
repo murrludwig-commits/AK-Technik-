@@ -4,6 +4,7 @@ Digitale Verwaltungs- und Organisationsplattform für den schulischen Arbeitskre
 
 - [Masterkonzept](docs/MASTERKONZEPT.md) – was die Plattform können soll
 - [Entwicklungsfahrplan](docs/FAHRPLAN.md) – in welcher Reihenfolge und womit sie gebaut wird
+- [AK Technik Plan](plan/README.md) – eigenständige, rein lokale Planungs-App (Veranstaltungen, Plakate, Grundrisse/3D) im Ordner `plan/`
 
 **Technik:** Next.js + Supabase (Web-App / PWA)
 **Status:** Phase 0, 1a (Anmeldung, Rollen, Rechte, Einladungen) und 2 (Inventar) fertig.

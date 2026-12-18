@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Eigenständige App „AK Technik Plan“ mit eigener Prüfung (siehe plan/)
+    "plan/**",
   ]),
 ]);
 

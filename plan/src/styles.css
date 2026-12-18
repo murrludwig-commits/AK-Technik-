@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", "SF Pro Text", -apple-system, system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Inter", "Segoe UI Variable Display", "SF Pro Display", -apple-system, system-ui, sans-serif;
+
+  --color-navy-50: #eef2ff;
+  --color-navy-100: #dde4fb;
+  --color-navy-200: #b9c6f3;
+  --color-navy-300: #8ea0e6;
+  --color-navy-400: #5f74d2;
+  --color-navy-500: #3d50b8;
+  --color-navy-600: #2c3b96;
+  --color-navy-700: #222e76;
+  --color-navy-800: #172055;
+  --color-navy-900: #0f163b;
+  --color-navy-950: #0b1024;
+
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede9fe;
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+  --color-brand-800: #5b21b6;
+  --color-brand-900: #4c1d95;
+
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-pop: pop 160ms ease-out;
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased dark:bg-navy-950 dark:text-slate-100;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; }
+  button, [role="button"] { touch-action: manipulation; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+  input, select, textarea { font-size: 16px; } /* verhindert Zoom auf dem iPad */
+  @media (min-width: 768px) { input, select, textarea { font-size: 14px; } }
+}
+
+@utility card {
+  @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.03] dark:border-white/[0.07] dark:bg-navy-900/70 dark:shadow-none;
+}
+@utility input {
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-400 transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 focus:outline-none dark:border-white/10 dark:bg-navy-950/60 dark:text-slate-100;
+}
+@utility label {
+  @apply mb-1 block text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400;
+}
+@utility btn {
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition select-none disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98];
+}
+@utility btn-primary {
+  @apply btn bg-gradient-to-br from-navy-600 to-brand-600 text-white shadow-md shadow-brand-700/20 hover:brightness-110;
+}
+@utility btn-secondary {
+  @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10;
+}
+@utility btn-ghost {
+  @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5;
+}
+@utility btn-danger {
+  @apply btn bg-red-600 text-white hover:bg-red-700;
+}
+@utility icon-btn {
+  @apply inline-flex size-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 active:scale-95 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200;
+}
+@utility tab {
+  @apply rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white;
+}
+@utility tab-active {
+  @apply bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white;
+}
+@utility panel-title {
+  @apply text-sm font-semibold text-slate-800 dark:text-slate-100;
+}
+@utility scroll-thin { scrollbar-width: thin; }
+
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-top { padding-top: env(safe-area-inset-top); }
+
+.checker {
+  background-image:
+    linear-gradient(45deg, #0000000d 25%, transparent 25%),
+    linear-gradient(-45deg, #0000000d 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #0000000d 75%),
+    linear-gradient(-45deg, transparent 75%, #0000000d 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+.leaflet-container { font: inherit; border-radius: 1rem; }
+
+@media print {
+  .no-print { display: none !important; }
+}
