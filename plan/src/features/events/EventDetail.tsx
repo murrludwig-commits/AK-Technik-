@@ -32,6 +32,7 @@ import { formatDate, formatDateTime } from "../../lib/dates";
 import { toast, toastError } from "../../lib/toast";
 import { createPoster } from "../../lib/poster";
 import { createFloorplan } from "../../lib/floorplan";
+import { inArtifact } from "../../lib/platform";
 import { Field, Notice, TagInput, cx, useAutosave, useConfirm, useOnline } from "../../components/ui";
 import { EventsMap, PhaseStepper, geocode } from "./shared";
 
@@ -244,7 +245,7 @@ function EventEditor({ initial }: { initial: EventItem }) {
               <input className="input" value={ev.location} onChange={(e) => set({ location: e.target.value })} placeholder="z. B. Aula, Musterstraße 1, Musterstadt" />
               <div className="flex gap-2">
                 <input className="input w-40" value={geoQuery} onChange={(e) => setGeoQuery(e.target.value)} placeholder="Adresse suchen" />
-                <button className="btn-secondary" onClick={findPlace} disabled={!online} title={online ? "" : "Offline nicht verfügbar"}>
+                <button className="btn-secondary" onClick={findPlace} disabled={!online || inArtifact()} title={inArtifact() ? "Adresssuche im Artefakt nicht verfügbar" : online ? "" : "Offline nicht verfügbar"}>
                   <Search size={16} />
                 </button>
               </div>

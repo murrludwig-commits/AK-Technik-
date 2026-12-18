@@ -3,6 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { loadSecret } from "../crypto";
 import { loadSettings, type AITask, type ProviderConfig } from "../settings";
+import { getSample, inArtifact } from "../platform";
 
 export interface AIAttachment {
   kind: "image" | "pdf";
@@ -22,6 +23,7 @@ export interface AIRequest {
   messages: AIMessage[];
   maxTokens?: number;
   json?: boolean; // Antwort als JSON erwünscht
+  tier?: "quick" | "default" | "complex";
 }
 
 export class AIUnavailableError extends Error {}
@@ -36,8 +38,14 @@ function isLocalUrl(url?: string) {
 
 export async function providerForTask(task: AITask): Promise<ProviderConfig> {
   const s = await loadSettings();
+  const usable = (x: ProviderConfig) => x.enabled && (inArtifact() ? x.kind === "claude-ai" : x.kind !== "claude-ai");
+  // Im Artefakt blockiert claude.ai Verbindungen zu fremden Servern: dort immer „Claude über claude.ai“.
+  if (inArtifact()) {
+    const c = s.ai.providers.find((x) => x.kind === "claude-ai");
+    if (c) return { ...c, enabled: true };
+  }
   const id = s.ai.routing[task];
-  const p = s.ai.providers.find((x) => x.id === id && x.enabled) ?? s.ai.providers.find((x) => x.enabled);
+  const p = s.ai.providers.find((x) => x.id === id && usable(x)) ?? s.ai.providers.find(usable);
   if (!p) throw new AIUnavailableError("Kein KI-Anbieter aktiviert. Bitte unter Einstellungen → KI einrichten.");
   return p;
 }
@@ -48,6 +56,10 @@ export async function aiStatus(task: AITask): Promise<{ ok: boolean; reason?: st
     const p = await providerForTask(task);
     if (!isOnline() && !isLocalUrl(p.baseUrl))
       return { ok: false, reason: "Offline: Externe KI-Anbieter sind ohne Internetverbindung nicht erreichbar.", provider: p };
+    if (p.kind === "claude-ai") {
+      const sample = await getSample();
+      return sample ? { ok: true, provider: p } : { ok: false, reason: "Claude über claude.ai ist in dieser Ansicht nicht verfügbar (nur im Artefakt auf claude.ai, angemeldet).", provider: p };
+    }
     const key = await loadSecret(p.id);
     if (!key && p.kind !== "openai-compatible") return { ok: false, reason: `Kein API-Schlüssel für ${p.label} hinterlegt.`, provider: p };
     return { ok: true, provider: p };
@@ -62,6 +74,7 @@ export async function runAI(task: AITask, req: AIRequest): Promise<string> {
 }
 
 export async function callProvider(p: ProviderConfig, req: AIRequest): Promise<string> {
+  if (p.kind === "claude-ai") return callClaudeAi(req);
   const key = (await loadSecret(p.id)) ?? "";
   if (!key && p.kind !== "openai-compatible") throw new AIUnavailableError(`Kein API-Schlüssel für ${p.label} hinterlegt (Einstellungen → KI).`);
   if (!isOnline() && !isLocalUrl(p.baseUrl))
@@ -75,6 +88,49 @@ export async function callProvider(p: ProviderConfig, req: AIRequest): Promise<s
       return callOpenAICompatible((p.baseUrl || "http://localhost:11434/v1").replace(/\/$/, ""), p, key, req);
     case "gemini":
       return callGemini(p, key, req);
+    default:
+      throw new AIUnavailableError("Unbekannter Anbieter.");
+  }
+}
+
+// ---------- Claude über claude.ai (im Artefakt, ohne eigenen Schlüssel) ----------
+
+function b64ToBlob(b64: string, type: string): Blob {
+  const bin = atob(b64);
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type });
+}
+
+async function callClaudeAi(req: AIRequest): Promise<string> {
+  const sample = await getSample();
+  if (!sample) throw new AIUnavailableError("Claude über claude.ai ist hier nicht verfügbar. Das Artefakt auf claude.ai öffnen (angemeldet).");
+  const canImages = !!(await sample.limits?.().catch(() => null))?.images;
+  const images: Blob[] = [];
+  const msgs = req.messages.map((m) => ({ role: m.role, content: m.content || "Bitte analysieren." }));
+  const last = req.messages[req.messages.length - 1];
+  const extra: string[] = [];
+  for (const a of last?.attachments ?? []) {
+    if (a.kind === "image") {
+      if (canImages) images.push(b64ToBlob(a.data, a.mime));
+      else extra.push(`[Bild „${a.name}“ konnte hier nicht übertragen werden]`);
+    } else {
+      const { extractPdfText } = await import("../files");
+      const text = await extractPdfText(b64ToBlob(a.data, "application/pdf")).catch(() => "");
+      extra.push(text ? `Inhalt von „${a.name}“:\n${text.slice(0, 60000)}` : `[PDF „${a.name}“ enthält keinen lesbaren Text]`);
+    }
+  }
+  // Anweisungen kommen in die erste Nachricht (die Schnittstelle hat kein eigenes System-Feld)
+  msgs[0] = { ...msgs[0], content: `ANWEISUNGEN:\n${req.system}\n\n---\n\n${msgs[0].content}` };
+  if (extra.length) msgs[msgs.length - 1] = { ...msgs[msgs.length - 1], content: `${msgs[msgs.length - 1].content}\n\n${extra.join("\n\n")}` };
+  try {
+    const r = await sample(msgs, { images: images.length ? images : undefined, modelTier: req.tier ?? "default", cache: false });
+    return r.truncated ? r.text + "\n\n[Antwort wurde wegen Längenbegrenzung abgeschnitten]" : r.text;
+  } catch (e) {
+    const code = (e as { code?: string })?.code;
+    if (code === "not_granted") throw new AIUnavailableError("Der KI-Zugriff wurde in claude.ai nicht erlaubt.");
+    if (code === "rate_limited") throw new Error("Nutzungslimit erreicht – bitte später erneut versuchen.");
+    throw new Error((e as { message?: string })?.message ?? "KI-Anfrage fehlgeschlagen.");
   }
 }
 

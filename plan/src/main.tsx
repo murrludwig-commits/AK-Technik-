@@ -10,7 +10,7 @@ createRoot(document.getElementById("root")!).render(
 );
 
 // Service Worker für Offline-Nutzung (nur im fertigen Build, damit die Entwicklung nicht gecacht wird)
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+if ("serviceWorker" in navigator && import.meta.env.PROD && !(window as unknown as { claude?: unknown }).claude && window.self === window.top) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("Service Worker nicht registriert", e));
   });

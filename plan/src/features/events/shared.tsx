@@ -7,6 +7,7 @@ import { PHASE_LABEL, PHASES, type Category, type EventItem, type Phase } from "
 import { formatDate, nextOccurrence } from "../../lib/dates";
 import { Field, Modal, Notice, cx, useOnline } from "../../components/ui";
 import { toastError } from "../../lib/toast";
+import { inArtifact } from "../../lib/platform";
 
 export const PHASE_COLOR: Record<Phase, string> = {
   vorbereitung: "bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-200",
@@ -116,11 +117,12 @@ export function EventsMap({
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const online = useOnline();
+  const blocked = inArtifact();
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
 
   useEffect(() => {
-    if (!ref.current || map.current) return;
+    if (!ref.current || map.current || blocked) return;
     map.current = L.map(ref.current, { zoomControl: true }).setView([51.16, 10.45], 6);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "© OpenStreetMap-Mitwirkende",
@@ -151,6 +153,13 @@ export function EventsMap({
     } else if (pts.length) map.current.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 15 });
   }, [events, pick?.lat, pick?.lng]);
 
+  if (blocked)
+    return (
+      <Notice kind="unavailable">
+        <strong>Karte: im claude.ai-Artefakt nicht verfügbar.</strong> claude.ai lädt hier keine Kartenkacheln von fremden Servern. Ort als Text funktioniert; in der eigenständig installierten App erscheint die Karte.
+        {events.some((e) => e.lat != null) && ` ${events.filter((e) => e.lat != null).length} Veranstaltungen haben bereits eine gespeicherte Position.`}
+      </Notice>
+    );
   return (
     <div>
       {!online && (

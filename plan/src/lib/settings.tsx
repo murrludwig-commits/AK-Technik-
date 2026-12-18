@@ -12,7 +12,7 @@ export const AI_TASK_LABEL: Record<AITask, string> = {
   documents: "Dokumente analysieren und sortieren",
 };
 
-export type ProviderKind = "anthropic" | "openai" | "gemini" | "openai-compatible";
+export type ProviderKind = "claude-ai" | "anthropic" | "openai" | "gemini" | "openai-compatible";
 
 export interface ProviderConfig {
   id: string;
@@ -129,11 +129,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   security: { lockEnabled: false, autoLockMinutes: 10 },
   ai: {
     providers: [
+      { id: "claude-ai", kind: "claude-ai", label: "Claude über claude.ai (ohne Schlüssel, nur im Artefakt)", model: "Standard", enabled: true },
       { id: "anthropic", kind: "anthropic", label: "Anthropic Claude", model: "claude-opus-5-5", enabled: true },
       { id: "openai", kind: "openai", label: "OpenAI", model: "gpt-4o", enabled: true },
       { id: "gemini", kind: "gemini", label: "Google Gemini", model: "gemini-2.5-flash", enabled: true },
     ],
-    routing: { chat: "anthropic", poster: "anthropic", floorplan: "anthropic", documents: "anthropic" },
+    routing: { chat: "claude-ai", poster: "claude-ai", floorplan: "claude-ai", documents: "claude-ai" },
     confirmMode: "important",
     speechOutput: false,
   },
@@ -151,7 +152,12 @@ function merge(stored: Partial<AppSettings> | undefined): AppSettings {
     shortcuts: { ...d.shortcuts, ...stored.shortcuts },
     notifications: { ...d.notifications, ...stored.notifications },
     security: { ...d.security, ...stored.security },
-    ai: { ...d.ai, ...stored.ai, routing: { ...d.ai.routing, ...stored.ai?.routing } },
+    ai: {
+      ...d.ai,
+      ...stored.ai,
+      routing: { ...d.ai.routing, ...stored.ai?.routing },
+      providers: stored.ai?.providers?.some((p) => p.kind === "claude-ai") ? stored.ai.providers : [d.ai.providers[0], ...(stored.ai?.providers ?? d.ai.providers.slice(1))],
+    },
     backup: { ...d.backup, ...stored.backup },
     dashboard: stored.dashboard?.length ? stored.dashboard : d.dashboard,
   };

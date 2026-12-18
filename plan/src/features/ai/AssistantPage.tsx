@@ -10,6 +10,7 @@ import { renderPdfPages } from "../../lib/files";
 import { pickFiles } from "../../lib/download";
 import { toastError } from "../../lib/toast";
 import { useGlobalSearch, hitLink, TYPE_ICON } from "../system/CommandPalette";
+import { getDictation, getTts, inArtifact, type DictationApi } from "../../lib/platform";
 import { Notice, PageHeader, cx, useOnline } from "../../components/ui";
 
 interface ChatMsg {
@@ -49,6 +50,24 @@ export default function AssistantPage() {
   const [status, setStatus] = useState<{ ok: boolean; reason?: string } | null>(null);
   const [listening, setListening] = useState(false);
   const recRef = useRef<SR | null>(null);
+  const [dictation, setDictation] = useState<DictationApi | null>(null);
+  const dictBase = useRef("");
+  const dictFinal = useRef("");
+  useEffect(() => {
+    void getDictation().then((d) => {
+      if (!d) return;
+      d.onPartial(({ text }) => setInput([dictBase.current, dictFinal.current, text].filter(Boolean).join(" ")));
+      d.onFinal(({ text }) => {
+        dictFinal.current = [dictFinal.current, text].filter(Boolean).join(" ");
+        setInput([dictBase.current, dictFinal.current].filter(Boolean).join(" "));
+      });
+      d.onState(({ state }) => {
+        setListening(state === "listening");
+        if (state !== "listening") dictFinal.current = "";
+      });
+      setDictation(d);
+    });
+  }, []);
   const endRef = useRef<HTMLDivElement>(null);
   const events = useLiveQuery(() => db.events.toArray(), [], []);
   const focus = events.find((e) => e.id === focusEvent);
@@ -65,8 +84,15 @@ export default function AssistantPage() {
     if (msgs.length) void kvSet("chat", msgs.slice(-60));
   }, [msgs]);
 
-  const speak = (text: string) => {
-    if (!settings.ai.speechOutput || !("speechSynthesis" in window)) return;
+  const speak = async (text: string) => {
+    if (!settings.ai.speechOutput) return;
+    const clean = text.replace(/[*#`]/g, "").slice(0, 2000);
+    if (inArtifact()) {
+      const t = await getTts();
+      if (t) t.speak(clean, { language: "de" }).catch(() => {});
+      return;
+    }
+    if (!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(text.replace(/[*#`]/g, "").slice(0, 1200));
     u.lang = "de-DE";
     const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith("de"));
@@ -151,6 +177,18 @@ export default function AssistantPage() {
   };
 
   const toggleMic = () => {
+    if (dictation) {
+      if (listening) {
+        void dictation.stop();
+        return;
+      }
+      dictBase.current = input;
+      dictation.start().catch((e: { code?: string }) => {
+        setListening(false);
+        if (e?.code === "not_granted") setDictation(null);
+      });
+      return;
+    }
     const R = speechRecognition();
     if (!R) return;
     if (listening) {
@@ -281,7 +319,7 @@ export default function AssistantPage() {
         )}
         <div className="card flex items-end gap-2 p-2">
           <button className="icon-btn" onClick={attach} title="Bild oder PDF anhängen"><Paperclip size={19} /></button>
-          {speechRecognition() ? (
+          {dictation || (!inArtifact() && speechRecognition()) ? (
             <button className={cx("icon-btn", listening && "bg-red-100 text-red-600 dark:bg-red-500/20")} onClick={toggleMic} title="Spracheingabe">
               {listening ? <MicOff size={19} /> : <Mic size={19} />}
             </button>

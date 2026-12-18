@@ -76,6 +76,7 @@ export async function analyzeSpace(attachments: AIAttachment[], hint: string, la
     system: "Du bist Veranstaltungstechniker und Bauzeichner. Du arbeitest genau und kennzeichnest jede Unsicherheit ehrlich.",
     json: true,
     maxTokens: 32000,
+    tier: "complex",
     messages: [{ role: "user", content: `${PROMPT}\n\nHinweise des Benutzers: ${hint || "keine"}`, attachments }],
   });
   const o = extractJson<Record<string, unknown>>(text);

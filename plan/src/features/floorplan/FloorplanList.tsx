@@ -5,7 +5,7 @@ import { db, nowIso, uid } from "../../lib/db";
 import { createFloorplan } from "../../lib/floorplan";
 import { logHistory } from "../../lib/history";
 import { formatDateTime } from "../../lib/dates";
-import { pickFiles } from "../../lib/download";
+import { pickFiles, readImportBytes } from "../../lib/download";
 import { importData, parseBackupBytes } from "../../lib/backup";
 import { toast, toastError } from "../../lib/toast";
 import { EmptyState, PageHeader, cx } from "../../components/ui";
@@ -17,10 +17,10 @@ export default function FloorplanList() {
   const sorted = [...plans].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   const importProject = async () => {
-    const [f] = await pickFiles(".akplan,.akbackup");
+    const [f] = await pickFiles(".akplan,.akbackup,.zip");
     if (!f) return;
     try {
-      const { data } = await parseBackupBytes(new Uint8Array(await f.arrayBuffer()));
+      const { data } = await parseBackupBytes(await readImportBytes(f));
       const n = await importData(data);
       toast(`Projektdatei importiert (${n} Einträge)`, "success");
     } catch (e) {

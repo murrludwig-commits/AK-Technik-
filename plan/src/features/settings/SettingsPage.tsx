@@ -21,6 +21,7 @@ import { toast, toastError } from "../../lib/toast";
 import { Field, Notice, PageHeader, Segmented, Spinner, Toggle, cx, useConfirm } from "../../components/ui";
 import { CategoryManager } from "../events/shared";
 import { UNIT_LABEL } from "../../lib/floorplan";
+import { inArtifact } from "../../lib/platform";
 
 function Card({ id, title, children, hint }: { id: string; title: string; children: React.ReactNode; hint?: string }) {
   return (
@@ -333,12 +334,15 @@ function AISettings() {
           <div className="flex flex-wrap items-center gap-2">
             <Bot size={18} className="text-brand-500" />
             <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={p.label} onChange={(e) => setP(p.id, { label: e.target.value })} />
-            {keys[p.id] ? <span className="chip text-emerald-700 dark:text-emerald-300"><Check size={12} /> Schlüssel gespeichert</span> : p.kind !== "openai-compatible" && <span className="chip">kein Schlüssel</span>}
+            {keys[p.id] ? <span className="chip text-emerald-700 dark:text-emerald-300"><Check size={12} /> Schlüssel gespeichert</span> : p.kind !== "openai-compatible" && p.kind !== "claude-ai" && <span className="chip">kein Schlüssel</span>}
             <label className="flex items-center gap-1 text-sm"><input type="checkbox" className="accent-brand-600" checked={p.enabled} onChange={(e) => setP(p.id, { enabled: e.target.checked })} /> aktiv</label>
             {p.kind === "openai-compatible" && (
               <button className="icon-btn size-8 text-red-600" onClick={async () => { if (await confirm({ title: "Anbieter entfernen?", confirmLabel: "Entfernen", danger: true })) { await deleteSecret(p.id); await update({ ai: { ...s.ai, providers: providers.filter((x) => x.id !== p.id) } }); } }}><Trash2 size={14} /></button>
             )}
           </div>
+          {p.kind === "claude-ai" ? (
+            <p className="text-sm text-slate-500">Nutzt dein claude.ai-Konto direkt – kein API-Schlüssel nötig. Funktioniert nur, wenn AK Technik Plan als Artefakt auf claude.ai läuft. Beim ersten Aufruf fragt claude.ai einmal um Erlaubnis.</p>
+          ) : (
           <div className="grid gap-3 md:grid-cols-2">
             <Field label="Modell" hint={p.kind === "anthropic" ? "Standard: claude-opus-5-5" : p.kind === "gemini" ? "z. B. gemini-2.5-flash, gemini-2.5-pro" : p.kind === "openai" ? "z. B. gpt-4o, gpt-4.1" : "Modellname beim Anbieter"}>
               <input className="input" value={p.model} onChange={(e) => setP(p.id, { model: e.target.value })} />
@@ -356,9 +360,11 @@ function AISettings() {
               </div>
             </Field>
           </div>
+          )}
           <button className="btn-ghost min-h-8" disabled={!!testing} onClick={() => test(p)}>{testing === p.id ? <Spinner label="Teste…" /> : "Verbindung testen"}</button>
         </div>
       ))}
+      {inArtifact() && <Notice kind="info">Hier als Artefakt auf claude.ai sperrt claude.ai Verbindungen zu fremden Servern. Alle KI-Funktionen laufen deshalb über „Claude über claude.ai“. Die anderen Anbieter wirken, wenn die App eigenständig im Browser installiert ist.</Notice>}
       <button className="btn-secondary" onClick={addCompatible}><Plus size={16} /> Weiteren Anbieter hinzufügen (OpenAI-kompatibel, z. B. lokal)</button>
 
       <div className="border-t border-slate-200 pt-4 dark:border-white/10">

@@ -9,6 +9,7 @@ import { createEvent, updateEvent } from "../../lib/events";
 import { createPoster } from "../../lib/poster";
 import { createFloorplan } from "../../lib/floorplan";
 import { cx } from "../../components/ui";
+import { inArtifact } from "../../lib/platform";
 import { PhaseBadge } from "../events/shared";
 import { StatTile } from "../events/EventStats";
 import { TYPE_ICON, hitLink } from "../system/CommandPalette";
@@ -204,7 +205,10 @@ export default function Dashboard({ onSearch }: { onSearch: () => void }) {
         <div className="card flex flex-wrap items-center gap-4 border-brand-200 p-5 dark:border-brand-500/30">
           <Sparkles className="text-brand-500" />
           <div className="min-w-0 flex-1 text-sm">
-            <strong>Willkommen bei AK Technik Plan.</strong> Alle Daten bleiben auf diesem Gerät. Für KI-Funktionen hinterlege unter Einstellungen → KI einen API-Schlüssel. Für Datensicherheit empfiehlt sich zusätzlich ein externer Backup-Ordner.
+            <strong>Willkommen bei AK Technik Plan.</strong> Alle Daten bleiben auf diesem Gerät.{" "}
+            {inArtifact()
+              ? "Die KI läuft hier direkt über dein claude.ai-Konto (kein Schlüssel nötig). Wichtig: Die Daten liegen nur in diesem Browser – speichere regelmäßig unter „Backup & Transfer“ eine Sicherungsdatei."
+              : "Für KI-Funktionen hinterlege unter Einstellungen → KI einen API-Schlüssel. Für Datensicherheit empfiehlt sich zusätzlich ein externer Backup-Ordner."}
           </div>
           <Link to="/einstellungen#ki" className="btn-secondary">KI einrichten</Link>
         </div>

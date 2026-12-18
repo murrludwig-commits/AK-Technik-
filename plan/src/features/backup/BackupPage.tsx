@@ -41,7 +41,7 @@ import {
   type BackupHeader,
   type BackupMeta,
 } from "../../lib/backup";
-import { canShareFiles, downloadBlob, isAppleDevice, pickFiles, shareBlob } from "../../lib/download";
+import { canShareFiles, downloadBlob, isAppleDevice, pickFiles, readImportBytes, shareBlob } from "../../lib/download";
 import { formatDateTime, relativeTime } from "../../lib/dates";
 import { useSettings } from "../../lib/settings";
 import { toast, toastError } from "../../lib/toast";
@@ -203,7 +203,7 @@ export default function BackupPage() {
                   <Share2 size={16} /> {isAppleDevice() ? "AirDrop / Teilen" : "Teilen"}
                 </button>
               )}
-              <button className="btn-secondary" onClick={async () => { const [f] = await pickFiles(".akbackup,.akplan,application/octet-stream"); if (f) setRestoreSrc({ bytes: new Uint8Array(await f.arrayBuffer()), label: f.name }); }}>
+              <button className="btn-secondary" onClick={async () => { const [f] = await pickFiles(".akbackup,.akplan,.zip,application/octet-stream"); if (f) setRestoreSrc({ bytes: await readImportBytes(f), label: f.name }); }}>
                 <Upload size={16} /> Datei importieren
               </button>
             </div>

@@ -6,6 +6,7 @@ import { decryptWithPassword, encryptWithPassword, loadSecret, sha256Hex } from 
 import { loadSettings } from "./settings";
 import { logHistory } from "./history";
 import { notify } from "./notify";
+import { inArtifact } from "./platform";
 import type { BackupRecord } from "./types";
 
 const MAGIC = "AKPLANB1";
@@ -333,6 +334,7 @@ export async function importData(data: BackupData): Promise<number> {
 // ---------- Speicherorte ----------
 
 export function directoryPickerSupported(): boolean {
+  if (inArtifact()) return false; // im Artefakt-Rahmen nicht erlaubt
   return typeof window !== "undefined" && "showDirectoryPicker" in window;
 }
 
